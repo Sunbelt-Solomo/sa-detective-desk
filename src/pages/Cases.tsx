@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
 import { Input } from '@/components/ui/input';
-import { Search, Filter, Loader2, Users, FileText, Radio } from 'lucide-react';
+import { Search, Filter, Loader2, Users, FileText, Radio, ExternalLink } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -309,17 +310,25 @@ const CasesPage = () => {
         ) : partySearchResults.length > 0 ? (
           <div className="space-y-6">
             {partySearchResults.map((party, index) => (
-              <div key={`${party.type}-${party.name}-${index}`} className="glass-panel p-5">
-                <div className="flex items-center gap-3 mb-4">
-                  <Badge variant={party.type === 'suspect' ? 'secondary' : 'outline'}>
-                    {party.type === 'suspect' ? 'Suspect' : 'Victim'}
-                  </Badge>
-                  <h3 className="text-lg font-semibold text-foreground">{party.name}</h3>
-                  <span className="text-sm text-muted-foreground">
+              <div key={`${party.type}-${party.name}-${index}`} className="glass-panel p-4 sm:p-5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-4">
+                  <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                    <Badge variant={party.type === 'suspect' ? 'secondary' : 'outline'}>
+                      {party.type === 'suspect' ? 'Suspect' : 'Victim'}
+                    </Badge>
+                    <Link 
+                      to={`/parties/${party.id}`}
+                      className="text-base sm:text-lg font-semibold text-foreground hover:text-primary transition-colors flex items-center gap-1.5 truncate"
+                    >
+                      {party.name}
+                      <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
+                    </Link>
+                  </div>
+                  <span className="text-xs sm:text-sm text-muted-foreground">
                     Found in {party.caseIds.size} case{party.caseIds.size !== 1 ? 's' : ''}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                   {getCasesForParty(party.caseIds).map((caseData) => (
                     <CaseCard key={caseData.id} caseData={caseData} />
                   ))}
