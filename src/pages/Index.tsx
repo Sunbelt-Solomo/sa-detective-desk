@@ -73,75 +73,76 @@ const Index = () => {
   return (
     <MainLayout>
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground mb-1">
+      <div className="mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-0.5 sm:mb-1">
               Case Management Dashboard
             </h1>
-            <p className="text-muted-foreground">
-              San Andreas State Police — Detective Bureau Operations Center
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              San Andreas State Police — Detective Bureau
             </p>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="w-4 h-4" />
-            <span>{format(new Date(), 'EEEE, MMMM d, yyyy • HH:mm')}</span>
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">{format(new Date(), 'EEEE, MMMM d, yyyy • HH:mm')}</span>
+            <span className="sm:hidden">{format(new Date(), 'MMM d, HH:mm')}</span>
           </div>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      {/* Stats Grid - 2x2 on mobile, 4 cols on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
         <StatCard 
-          label="Active Investigations" 
+          label="Active" 
           value={activeCases.length}
           icon={AlertTriangle}
           variant="warning"
         />
         <StatCard 
-          label="Open Cases" 
+          label="Open" 
           value={openCases.length}
           icon={FolderOpen}
           variant="primary"
         />
         <StatCard 
-          label="Closed Cases" 
+          label="Closed" 
           value={closedCases.length}
           icon={CheckCircle2}
           variant="success"
         />
         <StatCard 
-          label="Cold Cases" 
+          label="Cold" 
           value={coldCases.length}
           icon={Snowflake}
         />
       </div>
 
       {/* Recent Cases */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Recently Updated Cases</h2>
-          <Link to="/cases" className="text-sm text-primary hover:underline">
-            View all cases →
+      <div className="mb-6 sm:mb-8">
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+          <h2 className="text-base sm:text-lg font-semibold text-foreground">Recently Updated</h2>
+          <Link to="/cases" className="text-xs sm:text-sm text-primary hover:underline">
+            View all →
           </Link>
         </div>
         
         {isLoading ? (
-          <div className="glass-panel p-12 flex items-center justify-center">
+          <div className="glass-panel p-8 sm:p-12 flex items-center justify-center">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </div>
         ) : recentCases.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {recentCases.map((caseData) => (
               <CaseCard key={caseData.id} caseData={caseData} />
             ))}
           </div>
         ) : (
-          <div className="glass-panel p-12 text-center">
-            <p className="text-muted-foreground mb-4">No cases in the system yet.</p>
+          <div className="glass-panel p-8 sm:p-12 text-center">
+            <p className="text-sm text-muted-foreground mb-4">No cases in the system yet.</p>
             <Link 
               to="/cases/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             >
               <FolderOpen className="w-4 h-4" />
               Create First Case
@@ -151,60 +152,61 @@ const Index = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="glass-panel p-5">
-        <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="glass-panel p-4 sm:p-5">
+        <h2 className="text-base sm:text-lg font-semibold text-foreground mb-3 sm:mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <Link 
             to="/cases/new"
-            className="flex items-center justify-center gap-2 p-3 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
+            className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity min-h-[48px]"
           >
             <Plus className="w-4 h-4" />
-            New Case
+            <span className="hidden xs:inline">New</span> Case
           </Link>
           <Link 
             to="/cases"
-            className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+            className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors min-h-[48px]"
           >
             <FolderOpen className="w-4 h-4" />
-            All Cases
+            <span className="hidden xs:inline">All</span> Cases
           </Link>
           <button 
             onClick={() => {
               const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true });
               document.dispatchEvent(event);
             }}
-            className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+            className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors min-h-[48px]"
           >
             <Search className="w-4 h-4" />
-            Search (⌘K)
+            <span className="hidden sm:inline">Search (⌘K)</span>
+            <span className="sm:hidden">Search</span>
           </button>
           {role === 'admin' ? (
             <Link 
               to="/admin"
-              className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+              className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors min-h-[48px]"
             >
               <Shield className="w-4 h-4" />
-              Admin Panel
+              Admin
             </Link>
           ) : (
             <Link 
               to="/cases?status=active"
-              className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+              className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors min-h-[48px]"
             >
               <AlertTriangle className="w-4 h-4" />
-              Active Cases
+              Active
             </Link>
           )}
         </div>
       </div>
 
       {/* Footer Notice */}
-      <div className="mt-8 text-center">
-        <p className="classified-stamp text-sm">
+      <div className="mt-6 sm:mt-8 text-center">
+        <p className="classified-stamp text-xs sm:text-sm">
           ★ FIDELITAS • INTEGRITAS • JUSTITIA ★
         </p>
-        <p className="text-xs text-muted-foreground mt-2">
-          Unauthorized access or disclosure of case information is a violation of State Penal Code § 484
+        <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 sm:mt-2 px-4">
+          Unauthorized access is a violation of State Penal Code § 484
         </p>
       </div>
     </MainLayout>
