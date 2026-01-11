@@ -9,6 +9,7 @@ import { AddNoteForm } from '@/components/cases/AddNoteForm';
 import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
 import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
+import { LightboxTrigger } from '@/components/ui/image-lightbox';
 import {
   ArrowLeft, 
   MapPin, 
@@ -231,18 +232,17 @@ const CaseDetailPage = () => {
                       </div>
                     </div>
                     {evidence.image_url && (
-                      <a 
-                        href={evidence.image_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="block mt-3"
+                      <LightboxTrigger
+                        src={evidence.image_url}
+                        alt={`Evidence: ${evidence.description}`}
+                        className="block mt-3 cursor-zoom-in"
                       >
                         <img 
                           src={evidence.image_url} 
                           alt="Evidence attachment" 
-                          className="max-h-40 rounded-lg border border-border object-contain hover:opacity-90 transition-opacity cursor-pointer"
+                          className="max-h-40 rounded-lg border border-border object-contain hover:opacity-90 transition-opacity"
                         />
-                      </a>
+                      </LightboxTrigger>
                     )}
                     <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-3">
                       <p>📍 {evidence.location}</p>
