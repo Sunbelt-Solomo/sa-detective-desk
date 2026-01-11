@@ -35,37 +35,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
-  const [userDataLoading, setUserDataLoading] = useState(false);
-
-  const fetchUserData = async (userId: string) => {
-    setUserDataLoading(true);
-    try {
-      // Fetch profile
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
-      
-      setProfile(profileData);
-
-      // Fetch role
-      const { data: roleData } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .maybeSingle();
-      
-      setRole(roleData?.role ?? null);
-    } finally {
-      setUserDataLoading(false);
-    }
-  };
 
   useEffect(() => {
     let mounted = true;
 
-    // Set up auth state listener FIRST
+    const initialize = async () => {
+      try {
+        // Get initial session
+        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        
+        if (!mounted) return;
+        
+        setSession(initialSession);
+        setUser(initialSession?.user ?? null);
+        
+        if (initialSession?.user) {
+          // Fetch profile
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('user_id', initialSession.user.id)
+            .maybeSingle();
+          
+          if (mounted) setProfile(profileData);
+
+          // Fetch role (get highest privilege role)
+          const { data: roleData } = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', initialSession.user.id)
+            .limit(1)
+            .maybeSingle();
+          
+          if (mounted) setRole(roleData?.role ?? null);
+        }
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    initialize();
+
+    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
         if (!mounted) return;
@@ -73,30 +86,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
         
-        if (currentSession?.user) {
-          await fetchUserData(currentSession.user.id);
-        } else {
+        if (currentSession?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+          // Fetch profile
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('user_id', currentSession.user.id)
+            .maybeSingle();
+          
+          if (mounted) setProfile(profileData);
+
+          // Fetch role
+          const { data: roleData } = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', currentSession.user.id)
+            .limit(1)
+            .maybeSingle();
+          
+          if (mounted) setRole(roleData?.role ?? null);
+        } else if (event === 'SIGNED_OUT') {
           setProfile(null);
           setRole(null);
         }
-        
-        setLoading(false);
       }
     );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
-      if (!mounted) return;
-      
-      setSession(existingSession);
-      setUser(existingSession?.user ?? null);
-      
-      if (existingSession?.user) {
-        await fetchUserData(existingSession.user.id);
-      }
-      
-      setLoading(false);
-    });
 
     return () => {
       mounted = false;
@@ -132,11 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // User is authorized if they have any role assigned
   const isAuthorized = role !== null;
-  // User is pending if they have a profile but no role (and we're done loading user data)
-  const isPending = user !== null && profile !== null && role === null && !userDataLoading;
-
-  // Combined loading state
-  const isLoading = loading || userDataLoading;
+  // User is pending if logged in with profile but no role
+  const isPending = !loading && user !== null && profile !== null && role === null;
 
   return (
     <AuthContext.Provider value={{ 
@@ -146,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role, 
       isAuthorized, 
       isPending, 
-      loading: isLoading, 
+      loading, 
       signIn, 
       signUp, 
       signOut 
