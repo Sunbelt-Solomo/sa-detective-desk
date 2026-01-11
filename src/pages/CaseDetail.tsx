@@ -8,7 +8,8 @@ import { AddEvidenceForm } from '@/components/cases/AddEvidenceForm';
 import { AddNoteForm } from '@/components/cases/AddNoteForm';
 import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
 import { AssignOfficers } from '@/components/cases/AssignOfficers';
-import { 
+import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
+import {
   ArrowLeft, 
   MapPin, 
   User, 
@@ -303,37 +304,12 @@ const CaseDetailPage = () => {
             />
           </div>
 
-          {/* Suspects */}
-          <div className="glass-panel p-5">
-            <h3 className="font-semibold text-foreground mb-3">Suspects</h3>
-            {(caseData.suspects?.length ?? 0) > 0 ? (
-              <ul className="space-y-2">
-                {caseData.suspects?.map((suspect, idx) => (
-                  <li key={idx} className="text-sm text-muted-foreground">
-                    {suspect}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">No suspects identified</p>
-            )}
-          </div>
-
-          {/* Victims */}
-          <div className="glass-panel p-5">
-            <h3 className="font-semibold text-foreground mb-3">Victims / Affected Parties</h3>
-            {(caseData.victims?.length ?? 0) > 0 ? (
-              <ul className="space-y-2">
-                {caseData.victims?.map((victim, idx) => (
-                  <li key={idx} className="text-sm text-muted-foreground">
-                    {victim}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">None listed</p>
-            )}
-          </div>
+          {/* Suspects & Victims Management */}
+          <ManagePartiesForm
+            caseId={id!}
+            currentSuspects={caseData.suspects || []}
+            currentVictims={caseData.victims || []}
+          />
         </div>
       </div>
     </MainLayout>
