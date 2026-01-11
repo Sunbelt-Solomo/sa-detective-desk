@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
+import saspBadge from '@/assets/sasp-badge.png';
 
 interface EvidenceItem {
   id: string;
@@ -78,15 +79,29 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
     }
   };
 
-  // Header
+  // Header with logo
+  try {
+    const logoData = await loadImageAsBase64(saspBadge);
+    if (logoData) {
+      doc.addImage(logoData, 'PNG', pageWidth / 2 - 15, yPos - 5, 30, 30);
+      yPos += 28;
+    }
+  } catch {
+    // Continue without logo if it fails
+  }
+
   doc.setFontSize(10);
   doc.setTextColor(100);
   doc.text('CONFIDENTIAL - LAW ENFORCEMENT SENSITIVE', pageWidth / 2, yPos, { align: 'center' });
   yPos += 8;
 
-  doc.setFontSize(20);
+  doc.setFontSize(18);
   doc.setTextColor(0);
   doc.setFont('helvetica', 'bold');
+  doc.text('San Andreas State Police', pageWidth / 2, yPos, { align: 'center' });
+  yPos += 7;
+
+  doc.setFontSize(14);
   doc.text('Case Report', pageWidth / 2, yPos, { align: 'center' });
   yPos += 8;
 
