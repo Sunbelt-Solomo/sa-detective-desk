@@ -151,11 +151,12 @@ export function CommandPalette() {
                   <CommandItem 
                     key={caseItem.id}
                     onSelect={() => runCommand(() => navigate(`/cases/${caseItem.id}`))}
+                    className="group"
                   >
                     <FolderOpen className="mr-2 h-4 w-4 text-primary" />
                     <div className="flex flex-col">
                       <span>{caseItem.title}</span>
-                      <span className="text-xs text-muted-foreground font-mono">{caseItem.case_number}</span>
+                      <span className="text-xs font-mono text-muted-foreground group-aria-selected:text-foreground/70">{caseItem.case_number}</span>
                     </div>
                     <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
                   </CommandItem>
@@ -248,11 +249,12 @@ export function CommandPalette() {
                 <CommandItem 
                   key={caseItem.id}
                   onSelect={() => runSearchCommand(() => navigate(`/cases/${caseItem.id}`))}
+                  className="group"
                 >
                   <FolderOpen className="mr-2 h-4 w-4" />
                   <div className="flex flex-col">
                     <span>{caseItem.title}</span>
-                    <span className="text-xs text-muted-foreground font-mono">{caseItem.case_number}</span>
+                    <span className="text-xs font-mono text-muted-foreground group-aria-selected:text-foreground/70">{caseItem.case_number}</span>
                   </div>
                   <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
                 </CommandItem>
