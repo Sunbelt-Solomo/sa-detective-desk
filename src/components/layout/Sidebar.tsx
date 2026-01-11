@@ -66,8 +66,8 @@ export function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1">
         {navigation.map((item) => {
-          const isActive = location.pathname === item.href || 
-            (item.href !== '/' && location.pathname.startsWith(item.href));
+          // Use exact matching only - no startsWith
+          const isActive = location.pathname === item.href;
           
           return (
             <Link
