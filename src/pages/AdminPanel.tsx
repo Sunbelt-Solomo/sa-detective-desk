@@ -132,6 +132,36 @@ const AdminPanel = () => {
     },
   });
 
+  const [badgeEdits, setBadgeEdits] = useState<Record<string, string>>({});
+
+  // Mutation to update badge number
+  const updateBadgeMutation = useMutation({
+    mutationFn: async ({ profileId, newBadge }: { profileId: string; newBadge: string }) => {
+      if (!newBadge.trim()) throw new Error('Badge number cannot be empty');
+      
+      const { error } = await supabase
+        .from('profiles')
+        .update({ badge_number: newBadge.trim() })
+        .eq('id', profileId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('Badge number updated');
+    },
+    onError: (error) => {
+      toast.error(`Failed to update badge: ${error.message}`);
+    },
+  });
+
+  const handleBadgeBlur = (profileId: string, currentBadge: string) => {
+    const newValue = badgeEdits[profileId];
+    if (newValue !== undefined && newValue !== currentBadge) {
+      updateBadgeMutation.mutate({ profileId, newBadge: newValue });
+    }
+  };
+
   // Mutation to update rank
   const updateRankMutation = useMutation({
     mutationFn: async ({ odlProfileId, newRank }: { odlProfileId: string; newRank: string }) => {
@@ -316,8 +346,19 @@ const AdminPanel = () => {
                             ))}
                           </select>
                         </td>
-                        <td className="px-4 py-3 text-sm font-mono text-muted-foreground">
-                          {user.badge_number}
+                        <td className="px-4 py-3">
+                          <input
+                            type="text"
+                            value={badgeEdits[user.id] ?? user.badge_number}
+                            onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                            onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-24"
+                          />
                         </td>
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
