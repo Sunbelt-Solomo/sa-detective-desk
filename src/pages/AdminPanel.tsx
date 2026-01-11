@@ -25,6 +25,24 @@ const roleOptions: { value: AppRole; label: string; description: string }[] = [
   { value: 'admin', label: 'Admin', description: 'Full system access including user management' },
 ];
 
+const rankOptions = [
+  'Cadet',
+  'Trooper',
+  'Trooper First Class',
+  'Senior Trooper',
+  'Corporal',
+  'Sergeant',
+  'Staff Sergeant',
+  'Lieutenant',
+  'Captain',
+  'Major',
+  'Lieutenant Colonel',
+  'Colonel',
+  'Assistant Commissioner',
+  'Deputy Commissioner',
+  'Commissioner',
+];
+
 const AdminPanel = () => {
   const { role, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
@@ -114,6 +132,25 @@ const AdminPanel = () => {
     },
     onError: (error) => {
       toast.error(`Failed to revoke access: ${error.message}`);
+    },
+  });
+
+  // Mutation to update rank
+  const updateRankMutation = useMutation({
+    mutationFn: async ({ odlProfileId, newRank }: { odlProfileId: string; newRank: string }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ rank: newRank })
+        .eq('id', odlProfileId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('Rank updated successfully');
+    },
+    onError: (error) => {
+      toast.error(`Failed to update rank: ${error.message}`);
     },
   });
 
@@ -264,8 +301,23 @@ const AdminPanel = () => {
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{user.full_name}</p>
                         </td>
-                        <td className="px-4 py-3 text-sm text-muted-foreground">
-                          {user.rank}
+                        <td className="px-4 py-3">
+                          <select
+                            value={user.rank}
+                            onChange={(e) => {
+                              updateRankMutation.mutate({ 
+                                odlProfileId: user.id, 
+                                newRank: e.target.value 
+                              });
+                            }}
+                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
+                          >
+                            {rankOptions.map(rank => (
+                              <option key={rank} value={rank}>
+                                {rank}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="px-4 py-3 text-sm font-mono text-muted-foreground">
                           {user.badge_number}
