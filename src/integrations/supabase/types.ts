@@ -75,6 +75,51 @@ export type Database = {
           },
         ]
       }
+      case_parties: {
+        Row: {
+          added_at: string
+          added_by: string
+          case_id: string
+          id: string
+          notes: string | null
+          party_id: string
+          party_type: string
+        }
+        Insert: {
+          added_at?: string
+          added_by: string
+          case_id: string
+          id?: string
+          notes?: string | null
+          party_id: string
+          party_type: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string
+          case_id?: string
+          id?: string
+          notes?: string | null
+          party_id?: string
+          party_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_parties_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_parties_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cases: {
         Row: {
           case_number: string
@@ -172,6 +217,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      parties: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {

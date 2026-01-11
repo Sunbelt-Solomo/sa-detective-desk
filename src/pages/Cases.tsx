@@ -78,69 +78,64 @@ const CasesPage = () => {
     },
   });
 
+  // Fetch all linked parties for party search mode
+  const { data: allCaseParties } = useQuery({
+    queryKey: ['all-case-parties'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('case_parties')
+        .select(`
+          case_id,
+          party_type,
+          party:parties(id, name)
+        `);
+      
+      if (error) throw error;
+      return data.map(cp => ({
+        ...cp,
+        party: cp.party as unknown as { id: string; name: string },
+      }));
+    },
+    enabled: searchMode === 'party',
+  });
+
   // For party search mode, find matching parties with their cases
   const partySearchResults = useMemo(() => {
-    if (!cases || searchMode !== 'party' || !searchQuery.trim()) return [];
+    if (!cases || !allCaseParties || searchMode !== 'party' || !searchQuery.trim()) return [];
 
     const query = searchQuery.toLowerCase();
-    const results: { name: string; type: 'suspect' | 'victim'; caseIds: string[] }[] = [];
-    const partyMap = new Map<string, { type: 'suspect' | 'victim'; caseIds: Set<string> }>();
+    const partyMap = new Map<string, { 
+      id: string;
+      name: string; 
+      type: 'suspect' | 'victim'; 
+      caseIds: Set<string> 
+    }>();
 
-    cases.forEach((caseData) => {
-      // Search suspects
-      if (partyTypeFilter === 'all' || partyTypeFilter === 'suspect') {
-        caseData.suspects?.forEach((suspect) => {
-          if (suspect.toLowerCase().includes(query)) {
-            const key = `suspect:${suspect.toLowerCase()}`;
-            if (!partyMap.has(key)) {
-              partyMap.set(key, { type: 'suspect', caseIds: new Set() });
-            }
-            partyMap.get(key)!.caseIds.add(caseData.id);
-          }
-        });
-      }
-
-      // Search victims
-      if (partyTypeFilter === 'all' || partyTypeFilter === 'victim') {
-        caseData.victims?.forEach((victim) => {
-          if (victim.toLowerCase().includes(query)) {
-            const key = `victim:${victim.toLowerCase()}`;
-            if (!partyMap.has(key)) {
-              partyMap.set(key, { type: 'victim', caseIds: new Set() });
-            }
-            partyMap.get(key)!.caseIds.add(caseData.id);
-          }
-        });
-      }
-    });
-
-    // Convert to array and get original names
-    partyMap.forEach((data, key) => {
-      const [type, name] = key.split(':');
-      // Find original casing from first case
-      const firstCaseId = Array.from(data.caseIds)[0];
-      const firstCase = cases.find(c => c.id === firstCaseId);
-      let originalName = name;
+    allCaseParties.forEach((cp) => {
+      if (!cp.party?.name.toLowerCase().includes(query)) return;
       
-      if (type === 'suspect') {
-        originalName = firstCase?.suspects?.find(s => s.toLowerCase() === name) || name;
-      } else {
-        originalName = firstCase?.victims?.find(v => v.toLowerCase() === name) || name;
-      }
+      // Filter by party type if selected
+      if (partyTypeFilter !== 'all' && cp.party_type !== partyTypeFilter) return;
 
-      results.push({
-        name: originalName,
-        type: data.type,
-        caseIds: Array.from(data.caseIds),
-      });
+      const key = `${cp.party_type}:${cp.party.id}`;
+      if (!partyMap.has(key)) {
+        partyMap.set(key, { 
+          id: cp.party.id,
+          name: cp.party.name, 
+          type: cp.party_type as 'suspect' | 'victim', 
+          caseIds: new Set() 
+        });
+      }
+      partyMap.get(key)!.caseIds.add(cp.case_id);
     });
 
-    return results.sort((a, b) => b.caseIds.length - a.caseIds.length);
-  }, [cases, searchQuery, searchMode, partyTypeFilter]);
+    return Array.from(partyMap.values())
+      .sort((a, b) => b.caseIds.size - a.caseIds.size);
+  }, [cases, allCaseParties, searchQuery, searchMode, partyTypeFilter]);
 
   // Get cases for party results
-  const getCasesForParty = (caseIds: string[]) => {
-    return cases?.filter(c => caseIds.includes(c.id)) || [];
+  const getCasesForParty = (caseIds: Set<string>) => {
+    return cases?.filter(c => caseIds.has(c.id)) || [];
   };
 
   const filteredCases = useMemo(() => {
@@ -270,7 +265,7 @@ const CasesPage = () => {
                   </Badge>
                   <h3 className="text-lg font-semibold text-foreground">{party.name}</h3>
                   <span className="text-sm text-muted-foreground">
-                    Found in {party.caseIds.length} case{party.caseIds.length !== 1 ? 's' : ''}
+                    Found in {party.caseIds.size} case{party.caseIds.size !== 1 ? 's' : ''}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
