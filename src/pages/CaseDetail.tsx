@@ -1,0 +1,237 @@
+import { useParams, Link } from 'react-router-dom';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { CaseStatusBadge } from '@/components/cases/CaseStatusBadge';
+import { CasePriorityBadge } from '@/components/cases/CasePriorityBadge';
+import { mockCases } from '@/data/mockCases';
+import { 
+  ArrowLeft, 
+  MapPin, 
+  User, 
+  Calendar, 
+  Users, 
+  FileText,
+  Package,
+  Clock,
+  AlertTriangle
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+const EvidenceTypeBadge = ({ type }: { type: string }) => {
+  const styles: Record<string, string> = {
+    physical: 'bg-warning/20 text-warning border border-warning/30',
+    digital: 'bg-info/20 text-info border border-info/30',
+    document: 'bg-primary/20 text-primary border border-primary/30',
+    testimony: 'bg-success/20 text-success border border-success/30',
+    forensic: 'bg-destructive/20 text-destructive border border-destructive/30',
+  };
+
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase ${styles[type] || styles.physical}`}>
+      {type}
+    </span>
+  );
+};
+
+const CaseDetailPage = () => {
+  const { id } = useParams<{ id: string }>();
+  const caseData = mockCases.find((c) => c.id === id);
+
+  if (!caseData) {
+    return (
+      <MainLayout>
+        <div className="text-center py-12">
+          <AlertTriangle className="w-12 h-12 text-warning mx-auto mb-4" />
+          <h1 className="text-xl font-bold text-foreground mb-2">Case Not Found</h1>
+          <p className="text-muted-foreground mb-4">The requested case file could not be located.</p>
+          <Link to="/cases" className="text-primary hover:underline">
+            Return to Case Files
+          </Link>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return (
+    <MainLayout>
+      {/* Back Button */}
+      <Link 
+        to="/cases" 
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to Case Files
+      </Link>
+
+      {/* Case Header */}
+      <div className="glass-panel p-6 mb-6">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+          <div>
+            <p className="font-mono text-sm text-primary mb-2">{caseData.caseNumber}</p>
+            <h1 className="text-2xl font-bold text-foreground mb-2">{caseData.title}</h1>
+            <div className="flex items-center gap-3">
+              <CaseStatusBadge status={caseData.status} />
+              <CasePriorityBadge priority={caseData.priority} />
+            </div>
+          </div>
+          {caseData.status === 'active' && (
+            <div className="px-4 py-2 bg-warning/10 border border-warning/30 rounded-lg">
+              <p className="text-xs text-warning font-medium uppercase tracking-wider">Active Investigation</p>
+            </div>
+          )}
+        </div>
+
+        <p className="text-muted-foreground mb-6">{caseData.description}</p>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="flex items-center gap-2">
+            <User className="w-4 h-4 text-primary" />
+            <div>
+              <p className="text-xs text-muted-foreground">Lead Detective</p>
+              <p className="text-sm font-medium text-foreground">{caseData.leadDetective}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-primary" />
+            <div>
+              <p className="text-xs text-muted-foreground">Location</p>
+              <p className="text-sm font-medium text-foreground">{caseData.location}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-primary" />
+            <div>
+              <p className="text-xs text-muted-foreground">Opened</p>
+              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.createdAt), 'MMM d, yyyy')}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-primary" />
+            <div>
+              <p className="text-xs text-muted-foreground">Last Updated</p>
+              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updatedAt), 'MMM d, yyyy HH:mm')}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Evidence Section */}
+          <div className="glass-panel p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Package className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">Evidence Log</h2>
+              <span className="ml-auto text-sm text-muted-foreground">{caseData.evidence.length} items</span>
+            </div>
+
+            {caseData.evidence.length > 0 ? (
+              <div className="space-y-3">
+                {caseData.evidence.map((evidence) => (
+                  <div key={evidence.id} className="p-4 bg-muted rounded-lg border border-border">
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
+                        <EvidenceTypeBadge type={evidence.type} />
+                        <p className="text-sm font-medium text-foreground mt-2">{evidence.description}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-3">
+                      <p>📍 {evidence.location}</p>
+                      <p>📅 {evidence.collectedDate}</p>
+                      <p>👤 {evidence.collectedBy}</p>
+                      <p>🔗 Chain: {evidence.chainOfCustody.length} transfers</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm py-4 text-center">No evidence logged for this case.</p>
+            )}
+          </div>
+
+          {/* Case Notes */}
+          <div className="glass-panel p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <FileText className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">Case Notes</h2>
+            </div>
+
+            {caseData.notes.length > 0 ? (
+              <div className="space-y-3">
+                {caseData.notes.map((note) => (
+                  <div key={note.id} className="p-4 bg-muted rounded-lg border border-border">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-medium text-foreground">{note.author}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(note.createdAt), 'MMM d, yyyy HH:mm')}
+                      </p>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{note.content}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm py-4 text-center">No notes added to this case.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Assigned Officers */}
+          <div className="glass-panel p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Users className="w-5 h-5 text-primary" />
+              <h3 className="font-semibold text-foreground">Assigned Personnel</h3>
+            </div>
+            <ul className="space-y-2">
+              <li className="text-sm">
+                <span className="text-primary font-medium">Lead:</span>{' '}
+                <span className="text-foreground">{caseData.leadDetective}</span>
+              </li>
+              {caseData.assignedOfficers.map((officer, idx) => (
+                <li key={idx} className="text-sm text-muted-foreground">
+                  {officer}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Suspects */}
+          <div className="glass-panel p-5">
+            <h3 className="font-semibold text-foreground mb-3">Suspects</h3>
+            {caseData.suspects.length > 0 ? (
+              <ul className="space-y-2">
+                {caseData.suspects.map((suspect, idx) => (
+                  <li key={idx} className="text-sm text-muted-foreground">
+                    {suspect}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No suspects identified</p>
+            )}
+          </div>
+
+          {/* Victims */}
+          <div className="glass-panel p-5">
+            <h3 className="font-semibold text-foreground mb-3">Victims / Affected Parties</h3>
+            {caseData.victims.length > 0 ? (
+              <ul className="space-y-2">
+                {caseData.victims.map((victim, idx) => (
+                  <li key={idx} className="text-sm text-muted-foreground">
+                    {victim}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">None listed</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </MainLayout>
+  );
+};
+
+export default CaseDetailPage;
