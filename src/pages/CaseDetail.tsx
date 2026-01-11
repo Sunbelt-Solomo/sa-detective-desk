@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useRecentItems } from '@/hooks/useRecentItems';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseStatusBadge } from '@/components/cases/CaseStatusBadge';
@@ -48,6 +50,7 @@ const EvidenceTypeBadge = ({ type }: { type: EvidenceType }) => {
 
 const CaseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
+  const { addRecentCase } = useRecentItems();
 
   const { data: caseData, isLoading } = useQuery({
     queryKey: ['case', id],
@@ -120,6 +123,17 @@ const CaseDetailPage = () => {
     },
     enabled: !!id,
   });
+
+  // Track recently viewed case
+  useEffect(() => {
+    if (caseData && id) {
+      addRecentCase({
+        id,
+        title: caseData.title,
+        case_number: caseData.case_number,
+      });
+    }
+  }, [caseData, id, addRecentCase]);
 
   if (isLoading) {
     return (
