@@ -26,21 +26,18 @@ const roleOptions: { value: AppRole; label: string; description: string }[] = [
 ];
 
 const rankOptions = [
-  'Cadet',
+  'Probationary Trooper',
   'Trooper',
-  'Trooper First Class',
   'Senior Trooper',
+  'Master Trooper',
   'Corporal',
   'Sergeant',
-  'Staff Sergeant',
+  'Master Sergeant',
   'Lieutenant',
   'Captain',
   'Major',
   'Lieutenant Colonel',
   'Colonel',
-  'Assistant Commissioner',
-  'Deputy Commissioner',
-  'Commissioner',
 ];
 
 const AdminPanel = () => {
