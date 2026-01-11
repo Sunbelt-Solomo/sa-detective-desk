@@ -1,0 +1,252 @@
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { format } from 'date-fns';
+
+interface EvidenceItem {
+  id: string;
+  description: string;
+  evidence_type: string;
+  location: string;
+  collected_date: string;
+  collectedByName: string;
+}
+
+interface NoteItem {
+  id: string;
+  content: string;
+  created_at: string;
+  authorName: string;
+}
+
+interface ActivityItem {
+  id: string;
+  activity_type: string;
+  description: string;
+  created_at: string;
+  user_name: string;
+}
+
+interface CaseData {
+  case_number: string;
+  title: string;
+  status: string;
+  priority: string;
+  description: string | null;
+  location: string | null;
+  created_at: string;
+  updated_at: string;
+  closed_at: string | null;
+  leadDetective: string;
+  assignedOfficers: string[];
+  evidence: EvidenceItem[];
+  notes: NoteItem[];
+}
+
+interface GenerateReportParams {
+  caseData: CaseData;
+  activities: ActivityItem[];
+}
+
+export function generateCaseReport({ caseData, activities }: GenerateReportParams): void {
+  const doc = new jsPDF();
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let yPos = 20;
+
+  // Helper function to add new page if needed
+  const checkPageBreak = (requiredSpace: number) => {
+    if (yPos + requiredSpace > doc.internal.pageSize.getHeight() - 20) {
+      doc.addPage();
+      yPos = 20;
+    }
+  };
+
+  // Header
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text('CONFIDENTIAL - LAW ENFORCEMENT SENSITIVE', pageWidth / 2, yPos, { align: 'center' });
+  yPos += 8;
+
+  doc.setFontSize(20);
+  doc.setTextColor(0);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Case Report', pageWidth / 2, yPos, { align: 'center' });
+  yPos += 8;
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(60);
+  doc.text(caseData.case_number, pageWidth / 2, yPos, { align: 'center' });
+  yPos += 15;
+
+  // Case Title
+  doc.setFontSize(16);
+  doc.setTextColor(0);
+  doc.setFont('helvetica', 'bold');
+  doc.text(caseData.title, 14, yPos);
+  yPos += 10;
+
+  // Status and Priority badges
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  const statusText = `Status: ${caseData.status.toUpperCase()}`;
+  const priorityText = `Priority: ${caseData.priority.toUpperCase()}`;
+  doc.text(`${statusText}  |  ${priorityText}`, 14, yPos);
+  yPos += 12;
+
+  // Case Details Section
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Case Details', 14, yPos);
+  yPos += 6;
+
+  doc.setDrawColor(200);
+  doc.line(14, yPos, pageWidth - 14, yPos);
+  yPos += 6;
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+
+  const details = [
+    ['Lead Detective:', caseData.leadDetective],
+    ['Location:', caseData.location || 'Not specified'],
+    ['Opened:', format(new Date(caseData.created_at), 'MMMM d, yyyy HH:mm')],
+    ['Last Updated:', format(new Date(caseData.updated_at), 'MMMM d, yyyy HH:mm')],
+  ];
+
+  if (caseData.closed_at) {
+    details.push(['Closed:', format(new Date(caseData.closed_at), 'MMMM d, yyyy HH:mm')]);
+  }
+
+  if (caseData.assignedOfficers.length > 0) {
+    details.push(['Assigned Officers:', caseData.assignedOfficers.join(', ')]);
+  }
+
+  details.forEach(([label, value]) => {
+    doc.setFont('helvetica', 'bold');
+    doc.text(label, 14, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(value, 55, yPos);
+    yPos += 6;
+  });
+  yPos += 6;
+
+  // Description
+  if (caseData.description) {
+    checkPageBreak(30);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Description', 14, yPos);
+    yPos += 6;
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    yPos += 6;
+
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    const descLines = doc.splitTextToSize(caseData.description, pageWidth - 28);
+    doc.text(descLines, 14, yPos);
+    yPos += descLines.length * 5 + 10;
+  }
+
+  // Evidence Section
+  if (caseData.evidence.length > 0) {
+    checkPageBreak(40);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Evidence Log (${caseData.evidence.length} items)`, 14, yPos);
+    yPos += 6;
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    yPos += 4;
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Type', 'Description', 'Location', 'Collected By', 'Date']],
+      body: caseData.evidence.map(e => [
+        e.evidence_type.toUpperCase(),
+        e.description.length > 40 ? e.description.substring(0, 40) + '...' : e.description,
+        e.location.length > 20 ? e.location.substring(0, 20) + '...' : e.location,
+        e.collectedByName,
+        e.collected_date,
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [60, 60, 60] },
+      margin: { left: 14, right: 14 },
+    });
+
+    yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  }
+
+  // Notes Section
+  if (caseData.notes.length > 0) {
+    checkPageBreak(40);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Case Notes (${caseData.notes.length} entries)`, 14, yPos);
+    yPos += 6;
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    yPos += 4;
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Date', 'Author', 'Note']],
+      body: caseData.notes.map(n => [
+        format(new Date(n.created_at), 'MMM d, yyyy HH:mm'),
+        n.authorName,
+        n.content.length > 80 ? n.content.substring(0, 80) + '...' : n.content,
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [60, 60, 60] },
+      margin: { left: 14, right: 14 },
+      columnStyles: {
+        2: { cellWidth: 90 },
+      },
+    });
+
+    yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  }
+
+  // Activity Timeline Section
+  if (activities.length > 0) {
+    checkPageBreak(40);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Activity Timeline (${activities.length} events)`, 14, yPos);
+    yPos += 6;
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    yPos += 4;
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Date', 'Activity', 'By']],
+      body: activities.map(a => [
+        format(new Date(a.created_at), 'MMM d, yyyy HH:mm'),
+        a.description,
+        a.user_name,
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [60, 60, 60] },
+      margin: { left: 14, right: 14 },
+      columnStyles: {
+        1: { cellWidth: 100 },
+      },
+    });
+
+    yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  }
+
+  // Footer on each page
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    doc.text(
+      `Generated on ${format(new Date(), 'MMMM d, yyyy HH:mm')} | Page ${i} of ${pageCount}`,
+      pageWidth / 2,
+      doc.internal.pageSize.getHeight() - 10,
+      { align: 'center' }
+    );
+  }
+
+  // Save the PDF
+  doc.save(`${caseData.case_number}-report.pdf`);
+}
