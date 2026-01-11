@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useRecentItems } from '@/hooks/useRecentItems';
 import {
   CommandDialog,
   CommandEmpty,
@@ -21,6 +22,9 @@ import {
   FolderOpen,
   Radio,
   ArrowRight,
+  Clock,
+  History,
+  X,
 } from 'lucide-react';
 
 export function CommandPalette() {
@@ -28,6 +32,13 @@ export function CommandPalette() {
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const { role } = useAuth();
+  const { 
+    recentCases, 
+    recentSearches, 
+    addRecentSearch,
+    clearRecentCases,
+    clearRecentSearches,
+  } = useRecentItems();
 
   const isAdmin = role === 'admin';
 
@@ -82,6 +93,14 @@ export function CommandPalette() {
     command();
   }, []);
 
+  // Save search when user selects a result
+  const runSearchCommand = useCallback((command: () => void) => {
+    if (search.trim().length >= 2) {
+      addRecentSearch(search.trim());
+    }
+    runCommand(command);
+  }, [search, addRecentSearch, runCommand]);
+
   // Filter cases based on search
   const filteredCases = cases?.filter(c => 
     c.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -93,6 +112,9 @@ export function CommandPalette() {
     p.name.toLowerCase().includes(search.toLowerCase())
   ).slice(0, 3) || [];
 
+  const hasRecentItems = recentCases.length > 0 || recentSearches.length > 0;
+  const isSearching = search.length > 0;
+
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput 
@@ -103,53 +125,129 @@ export function CommandPalette() {
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
 
+        {/* Recent Items - show when not searching */}
+        {!isSearching && hasRecentItems && (
+          <>
+            {/* Recent Cases */}
+            {recentCases.length > 0 && (
+              <CommandGroup heading={
+                <div className="flex items-center justify-between w-full">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    Recently Viewed Cases
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      clearRecentCases();
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Clear
+                  </button>
+                </div>
+              }>
+                {recentCases.map((caseItem) => (
+                  <CommandItem 
+                    key={caseItem.id}
+                    onSelect={() => runCommand(() => navigate(`/cases/${caseItem.id}`))}
+                  >
+                    <FolderOpen className="mr-2 h-4 w-4 text-primary" />
+                    <div className="flex flex-col">
+                      <span>{caseItem.title}</span>
+                      <span className="text-xs text-muted-foreground font-mono">{caseItem.case_number}</span>
+                    </div>
+                    <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* Recent Searches */}
+            {recentSearches.length > 0 && (
+              <CommandGroup heading={
+                <div className="flex items-center justify-between w-full">
+                  <span className="flex items-center gap-1">
+                    <History className="w-3 h-3" />
+                    Recent Searches
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      clearRecentSearches();
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Clear
+                  </button>
+                </div>
+              }>
+                {recentSearches.map((item, idx) => (
+                  <CommandItem 
+                    key={`${item.query}-${idx}`}
+                    onSelect={() => setSearch(item.query)}
+                  >
+                    <Search className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <span>{item.query}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            <CommandSeparator />
+          </>
+        )}
+
         {/* Quick Actions */}
-        <CommandGroup heading="Quick Actions">
-          <CommandItem onSelect={() => runCommand(() => navigate('/cases/new'))}>
-            <FilePlus className="mr-2 h-4 w-4" />
-            <span>Create New Case</span>
-            <CommandShortcut>Action</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate('/cases'))}>
-            <Search className="mr-2 h-4 w-4" />
-            <span>Search Cases</span>
-            <CommandShortcut>Navigate</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
+        {!isSearching && (
+          <>
+            <CommandGroup heading="Quick Actions">
+              <CommandItem onSelect={() => runCommand(() => navigate('/cases/new'))}>
+                <FilePlus className="mr-2 h-4 w-4" />
+                <span>Create New Case</span>
+                <CommandShortcut>Action</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => runCommand(() => navigate('/cases'))}>
+                <Search className="mr-2 h-4 w-4" />
+                <span>Search Cases</span>
+                <CommandShortcut>Navigate</CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
 
-        <CommandSeparator />
+            <CommandSeparator />
 
-        {/* Navigation */}
-        <CommandGroup heading="Navigation">
-          <CommandItem onSelect={() => runCommand(() => navigate('/'))}>
-            <LayoutDashboard className="mr-2 h-4 w-4" />
-            <span>Dashboard</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate('/cases'))}>
-            <FolderOpen className="mr-2 h-4 w-4" />
-            <span>All Cases</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate('/cases/new'))}>
-            <FilePlus className="mr-2 h-4 w-4" />
-            <span>New Case</span>
-          </CommandItem>
-          {isAdmin && (
-            <CommandItem onSelect={() => runCommand(() => navigate('/admin'))}>
-              <Users className="mr-2 h-4 w-4" />
-              <span>User Management</span>
-            </CommandItem>
-          )}
-        </CommandGroup>
+            {/* Navigation */}
+            <CommandGroup heading="Navigation">
+              <CommandItem onSelect={() => runCommand(() => navigate('/'))}>
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                <span>Dashboard</span>
+              </CommandItem>
+              <CommandItem onSelect={() => runCommand(() => navigate('/cases'))}>
+                <FolderOpen className="mr-2 h-4 w-4" />
+                <span>All Cases</span>
+              </CommandItem>
+              <CommandItem onSelect={() => runCommand(() => navigate('/cases/new'))}>
+                <FilePlus className="mr-2 h-4 w-4" />
+                <span>New Case</span>
+              </CommandItem>
+              {isAdmin && (
+                <CommandItem onSelect={() => runCommand(() => navigate('/admin'))}>
+                  <Users className="mr-2 h-4 w-4" />
+                  <span>User Management</span>
+                </CommandItem>
+              )}
+            </CommandGroup>
+          </>
+        )}
 
         {/* Cases - show when searching */}
-        {search.length > 0 && filteredCases.length > 0 && (
+        {isSearching && filteredCases.length > 0 && (
           <>
-            <CommandSeparator />
             <CommandGroup heading="Cases">
               {filteredCases.map((caseItem) => (
                 <CommandItem 
                   key={caseItem.id}
-                  onSelect={() => runCommand(() => navigate(`/cases/${caseItem.id}`))}
+                  onSelect={() => runSearchCommand(() => navigate(`/cases/${caseItem.id}`))}
                 >
                   <FolderOpen className="mr-2 h-4 w-4" />
                   <div className="flex flex-col">
@@ -160,18 +258,18 @@ export function CommandPalette() {
                 </CommandItem>
               ))}
             </CommandGroup>
+            <CommandSeparator />
           </>
         )}
 
         {/* Parties - show when searching */}
-        {search.length > 0 && filteredParties.length > 0 && (
+        {isSearching && filteredParties.length > 0 && (
           <>
-            <CommandSeparator />
             <CommandGroup heading="Parties">
               {filteredParties.map((party) => (
                 <CommandItem 
                   key={party.id}
-                  onSelect={() => runCommand(() => navigate(`/parties/${party.id}`))}
+                  onSelect={() => runSearchCommand(() => navigate(`/parties/${party.id}`))}
                 >
                   <Users className="mr-2 h-4 w-4" />
                   <span>{party.name}</span>
@@ -179,27 +277,21 @@ export function CommandPalette() {
                 </CommandItem>
               ))}
             </CommandGroup>
+            <CommandSeparator />
           </>
         )}
 
         {/* Hint for CAD search */}
-        {search.length > 0 && (
-          <>
-            <CommandSeparator />
-            <CommandGroup heading="Search by CAD Incident">
-              <CommandItem 
-                onSelect={() => runCommand(() => {
-                  navigate('/cases');
-                  // Small delay to let the page load, then we can't easily set the search mode
-                  // but user can switch tabs manually
-                })}
-              >
-                <Radio className="mr-2 h-4 w-4" />
-                <span>Search CAD incidents for "{search}"</span>
-                <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
-              </CommandItem>
-            </CommandGroup>
-          </>
+        {isSearching && (
+          <CommandGroup heading="Other">
+            <CommandItem 
+              onSelect={() => runSearchCommand(() => navigate('/cases'))}
+            >
+              <Radio className="mr-2 h-4 w-4" />
+              <span>Search CAD incidents for "{search}"</span>
+              <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
+            </CommandItem>
+          </CommandGroup>
         )}
       </CommandList>
     </CommandDialog>
