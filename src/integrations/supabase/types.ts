@@ -14,16 +14,240 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      case_assignments: {
+        Row: {
+          assigned_at: string
+          case_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          case_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          case_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_assignments_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      case_notes: {
+        Row: {
+          author_id: string
+          case_id: string
+          content: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_id: string
+          case_id: string
+          content: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_id?: string
+          case_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_notes_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cases: {
+        Row: {
+          case_number: string
+          closed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          lead_detective_id: string | null
+          location: string | null
+          priority: Database["public"]["Enums"]["case_priority"]
+          status: Database["public"]["Enums"]["case_status"]
+          suspects: string[] | null
+          title: string
+          updated_at: string
+          victims: string[] | null
+        }
+        Insert: {
+          case_number: string
+          closed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          lead_detective_id?: string | null
+          location?: string | null
+          priority?: Database["public"]["Enums"]["case_priority"]
+          status?: Database["public"]["Enums"]["case_status"]
+          suspects?: string[] | null
+          title: string
+          updated_at?: string
+          victims?: string[] | null
+        }
+        Update: {
+          case_number?: string
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          lead_detective_id?: string | null
+          location?: string | null
+          priority?: Database["public"]["Enums"]["case_priority"]
+          status?: Database["public"]["Enums"]["case_status"]
+          suspects?: string[] | null
+          title?: string
+          updated_at?: string
+          victims?: string[] | null
+        }
+        Relationships: []
+      }
+      evidence: {
+        Row: {
+          case_id: string
+          chain_of_custody: string[] | null
+          collected_by: string
+          collected_date: string
+          created_at: string
+          description: string
+          evidence_type: Database["public"]["Enums"]["evidence_type"]
+          id: string
+          location: string
+          updated_at: string
+        }
+        Insert: {
+          case_id: string
+          chain_of_custody?: string[] | null
+          collected_by: string
+          collected_date?: string
+          created_at?: string
+          description: string
+          evidence_type: Database["public"]["Enums"]["evidence_type"]
+          id?: string
+          location: string
+          updated_at?: string
+        }
+        Update: {
+          case_id?: string
+          chain_of_custody?: string[] | null
+          collected_by?: string
+          collected_date?: string
+          created_at?: string
+          description?: string
+          evidence_type?: Database["public"]["Enums"]["evidence_type"]
+          id?: string
+          location?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          badge_number: string
+          created_at: string
+          department: string
+          full_name: string
+          id: string
+          rank: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          badge_number: string
+          created_at?: string
+          department?: string
+          full_name: string
+          id?: string
+          rank?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_number?: string
+          created_at?: string
+          department?: string
+          full_name?: string
+          id?: string
+          rank?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_authorized_personnel: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "lead_detective" | "detective" | "officer"
+      case_priority: "low" | "medium" | "high" | "critical"
+      case_status: "open" | "active" | "closed" | "cold"
+      evidence_type:
+        | "physical"
+        | "digital"
+        | "document"
+        | "testimony"
+        | "forensic"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +374,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "lead_detective", "detective", "officer"],
+      case_priority: ["low", "medium", "high", "critical"],
+      case_status: ["open", "active", "closed", "cold"],
+      evidence_type: [
+        "physical",
+        "digital",
+        "document",
+        "testimony",
+        "forensic",
+      ],
+    },
   },
 } as const

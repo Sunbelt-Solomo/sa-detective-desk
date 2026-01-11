@@ -1,10 +1,13 @@
 import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
-import { mockCases } from '@/data/mockCases';
-import { CaseStatus } from '@/types/case';
 import { Input } from '@/components/ui/input';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter, Loader2 } from 'lucide-react';
+import { Database } from '@/integrations/supabase/types';
+
+type CaseStatus = Database['public']['Enums']['case_status'];
 
 const statusFilters: { value: CaseStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'All Cases' },
@@ -18,18 +21,63 @@ const CasesPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
 
+  const { data: cases, isLoading } = useQuery({
+    queryKey: ['cases-with-details'],
+    queryFn: async () => {
+      // Fetch cases
+      const { data: casesData, error: casesError } = await supabase
+        .from('cases')
+        .select('*')
+        .order('updated_at', { ascending: false });
+      
+      if (casesError) throw casesError;
+
+      // Fetch evidence counts
+      const { data: evidenceCounts } = await supabase
+        .from('evidence')
+        .select('case_id');
+
+      // Fetch profiles for lead detectives
+      const leadDetectiveIds = casesData
+        .map(c => c.lead_detective_id)
+        .filter((id): id is string => id !== null);
+      
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, full_name')
+        .in('user_id', leadDetectiveIds.length > 0 ? leadDetectiveIds : ['']);
+
+      // Map profiles by user_id
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+      
+      // Count evidence per case
+      const evidenceCountMap = new Map<string, number>();
+      evidenceCounts?.forEach(e => {
+        evidenceCountMap.set(e.case_id, (evidenceCountMap.get(e.case_id) || 0) + 1);
+      });
+
+      return casesData.map(c => ({
+        ...c,
+        leadDetective: c.lead_detective_id ? profileMap.get(c.lead_detective_id) || 'Unknown' : 'Unassigned',
+        evidenceCount: evidenceCountMap.get(c.id) || 0,
+      }));
+    },
+  });
+
   const filteredCases = useMemo(() => {
-    return mockCases.filter((caseData) => {
+    if (!cases) return [];
+    
+    return cases.filter((caseData) => {
       const matchesSearch = 
         caseData.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        caseData.caseNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        caseData.description.toLowerCase().includes(searchQuery.toLowerCase());
+        caseData.case_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (caseData.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
       
       const matchesStatus = statusFilter === 'all' || caseData.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
-  }, [searchQuery, statusFilter]);
+  }, [cases, searchQuery, statusFilter]);
 
   return (
     <MainLayout>
@@ -37,7 +85,7 @@ const CasesPage = () => {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground mb-1">Case Files</h1>
         <p className="text-muted-foreground">
-          {mockCases.length} total cases in the system
+          {cases?.length || 0} total cases in the system
         </p>
       </div>
 
@@ -55,7 +103,7 @@ const CasesPage = () => {
           </div>
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-muted-foreground" />
-            <div className="flex gap-1">
+            <div className="flex gap-1 flex-wrap">
               {statusFilters.map((filter) => (
                 <button
                   key={filter.value}
@@ -75,7 +123,11 @@ const CasesPage = () => {
       </div>
 
       {/* Results */}
-      {filteredCases.length > 0 ? (
+      {isLoading ? (
+        <div className="glass-panel p-12 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        </div>
+      ) : filteredCases.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {filteredCases.map((caseData) => (
             <CaseCard key={caseData.id} caseData={caseData} />

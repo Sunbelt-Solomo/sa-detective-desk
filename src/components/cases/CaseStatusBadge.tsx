@@ -1,4 +1,6 @@
-import { CaseStatus } from '@/types/case';
+import { Database } from '@/integrations/supabase/types';
+
+type CaseStatus = Database['public']['Enums']['case_status'];
 
 interface CaseStatusBadgeProps {
   status: CaseStatus;

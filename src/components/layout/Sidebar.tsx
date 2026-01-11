@@ -5,9 +5,12 @@ import {
   FilePlus, 
   Archive,
   Search,
-  Shield
+  Shield,
+  LogOut,
+  User
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
+import { useAuth } from '@/hooks/useAuth';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -19,6 +22,7 @@ const navigation = [
 
 export function Sidebar() {
   const location = useLocation();
+  const { profile, signOut } = useAuth();
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
@@ -40,6 +44,19 @@ export function Sidebar() {
           </div>
         </div>
       </div>
+
+      {/* User Info */}
+      {profile && (
+        <div className="p-3 border-b border-sidebar-border">
+          <div className="flex items-center gap-2 px-2 py-2 rounded-md bg-sidebar-accent">
+            <User className="w-4 h-4 text-primary" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{profile.full_name}</p>
+              <p className="text-xs text-muted-foreground">{profile.rank} • {profile.badge_number}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1">
@@ -68,10 +85,17 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-sidebar-border">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Shield className="w-4 h-4" />
-          <span>CLASSIFIED - AUTHORIZED ACCESS ONLY</span>
+      <div className="p-3 border-t border-sidebar-border space-y-2">
+        <button
+          onClick={() => signOut()}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors"
+        >
+          <LogOut className="w-4 h-4" />
+          Sign Out
+        </button>
+        <div className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
+          <Shield className="w-3 h-3" />
+          <span>CLASSIFIED ACCESS</span>
         </div>
       </div>
     </aside>

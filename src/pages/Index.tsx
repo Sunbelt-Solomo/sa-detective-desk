@@ -1,25 +1,68 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { CaseCard } from '@/components/cases/CaseCard';
-import { mockCases } from '@/data/mockCases';
 import { 
   FolderOpen, 
   AlertTriangle, 
   CheckCircle2, 
   Snowflake,
-  Clock
+  Clock,
+  Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { Link } from 'react-router-dom';
 
 const Index = () => {
-  const activeCases = mockCases.filter(c => c.status === 'active');
-  const openCases = mockCases.filter(c => c.status === 'open');
-  const closedCases = mockCases.filter(c => c.status === 'closed');
-  const coldCases = mockCases.filter(c => c.status === 'cold');
-  
-  const recentCases = [...mockCases]
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .slice(0, 4);
+  const { data: cases, isLoading } = useQuery({
+    queryKey: ['cases-with-details'],
+    queryFn: async () => {
+      // Fetch cases
+      const { data: casesData, error: casesError } = await supabase
+        .from('cases')
+        .select('*')
+        .order('updated_at', { ascending: false });
+      
+      if (casesError) throw casesError;
+
+      // Fetch evidence counts
+      const { data: evidenceCounts } = await supabase
+        .from('evidence')
+        .select('case_id');
+
+      // Fetch profiles for lead detectives
+      const leadDetectiveIds = casesData
+        .map(c => c.lead_detective_id)
+        .filter((id): id is string => id !== null);
+      
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, full_name')
+        .in('user_id', leadDetectiveIds.length > 0 ? leadDetectiveIds : ['']);
+
+      // Map profiles by user_id
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+      
+      // Count evidence per case
+      const evidenceCountMap = new Map<string, number>();
+      evidenceCounts?.forEach(e => {
+        evidenceCountMap.set(e.case_id, (evidenceCountMap.get(e.case_id) || 0) + 1);
+      });
+
+      return casesData.map(c => ({
+        ...c,
+        leadDetective: c.lead_detective_id ? profileMap.get(c.lead_detective_id) || 'Unknown' : 'Unassigned',
+        evidenceCount: evidenceCountMap.get(c.id) || 0,
+      }));
+    },
+  });
+
+  const activeCases = cases?.filter(c => c.status === 'active') || [];
+  const openCases = cases?.filter(c => c.status === 'open') || [];
+  const closedCases = cases?.filter(c => c.status === 'closed') || [];
+  const coldCases = cases?.filter(c => c.status === 'cold') || [];
+  const recentCases = cases?.slice(0, 4) || [];
 
   return (
     <MainLayout>
@@ -56,11 +99,10 @@ const Index = () => {
           variant="primary"
         />
         <StatCard 
-          label="Closed This Month" 
+          label="Closed Cases" 
           value={closedCases.length}
           icon={CheckCircle2}
           variant="success"
-          trend={{ value: 12, positive: true }}
         />
         <StatCard 
           label="Cold Cases" 
@@ -73,46 +115,64 @@ const Index = () => {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">Recently Updated Cases</h2>
-          <a href="/cases" className="text-sm text-primary hover:underline">
+          <Link to="/cases" className="text-sm text-primary hover:underline">
             View all cases →
-          </a>
+          </Link>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {recentCases.map((caseData) => (
-            <CaseCard key={caseData.id} caseData={caseData} />
-          ))}
-        </div>
+        
+        {isLoading ? (
+          <div className="glass-panel p-12 flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </div>
+        ) : recentCases.length > 0 ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {recentCases.map((caseData) => (
+              <CaseCard key={caseData.id} caseData={caseData} />
+            ))}
+          </div>
+        ) : (
+          <div className="glass-panel p-12 text-center">
+            <p className="text-muted-foreground mb-4">No cases in the system yet.</p>
+            <Link 
+              to="/cases/new"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
+            >
+              <FolderOpen className="w-4 h-4" />
+              Create First Case
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Quick Actions */}
       <div className="glass-panel p-5">
         <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <a 
-            href="/cases/new"
+          <Link 
+            to="/cases/new"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
           >
             <FolderOpen className="w-4 h-4" />
             New Case
-          </a>
-          <a 
-            href="/search"
+          </Link>
+          <Link 
+            to="/search"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
           >
             Search Records
-          </a>
-          <a 
-            href="/cases"
+          </Link>
+          <Link 
+            to="/cases"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
           >
             All Cases
-          </a>
-          <a 
-            href="/archives"
+          </Link>
+          <Link 
+            to="/archives"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
           >
             Archives
-          </a>
+          </Link>
         </div>
       </div>
 
