@@ -14,9 +14,8 @@ import { useAuth } from '@/hooks/useAuth';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Active Cases', href: '/cases', icon: FolderOpen },
+  { name: 'Search', href: '/cases', icon: Search },
   { name: 'New Case', href: '/cases/new', icon: FilePlus },
-  { name: 'Search', href: '/search', icon: Search },
 ];
 
 export function Sidebar() {
