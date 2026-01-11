@@ -7,10 +7,15 @@ import {
   Shield,
   LogOut,
   User,
-  Users
+  Users,
+  Menu,
+  X
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
 import { useAuth } from '@/hooks/useAuth';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -18,14 +23,18 @@ const navigation = [
   { name: 'New Case', href: '/cases/new', icon: FilePlus },
 ];
 
-export function Sidebar() {
+function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
   const location = useLocation();
   const { profile, role, signOut } = useAuth();
 
   const isAdmin = role === 'admin';
 
+  const handleClick = () => {
+    onLinkClick?.();
+  };
+
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
+    <>
       {/* Header */}
       <div className="p-4 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
@@ -63,13 +72,13 @@ export function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1">
         {navigation.map((item) => {
-          // Use exact matching only - no startsWith
           const isActive = location.pathname === item.href;
           
           return (
             <Link
               key={item.name}
               to={item.href}
+              onClick={handleClick}
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
                 transition-all duration-200
@@ -95,6 +104,7 @@ export function Sidebar() {
             </div>
             <Link
               to="/admin"
+              onClick={handleClick}
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
                 transition-all duration-200
@@ -125,6 +135,45 @@ export function Sidebar() {
           <span>CLASSIFIED ACCESS</span>
         </div>
       </div>
-    </aside>
+    </>
+  );
+}
+
+export function Sidebar() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {/* Desktop Sidebar - hidden on mobile */}
+      <aside className="hidden md:flex fixed left-0 top-0 h-screen w-64 bg-sidebar border-r border-sidebar-border flex-col">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Header with Hamburger - visible only on mobile */}
+      <header className="md:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-sidebar border-b border-sidebar-border flex items-center px-4">
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="text-sidebar-foreground">
+              <Menu className="h-6 w-6" />
+              <span className="sr-only">Toggle menu</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64 p-0 bg-sidebar border-sidebar-border">
+            <div className="h-full flex flex-col">
+              <SidebarContent onLinkClick={() => setOpen(false)} />
+            </div>
+          </SheetContent>
+        </Sheet>
+        
+        <div className="flex items-center gap-2 ml-3">
+          <img 
+            src={saspBadge} 
+            alt="SASP" 
+            className="w-8 h-8 object-contain"
+          />
+          <span className="text-sm font-semibold text-primary">Detective Bureau</span>
+        </div>
+      </header>
+    </>
   );
 }
