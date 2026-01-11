@@ -1,6 +1,5 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
@@ -31,24 +30,10 @@ const partyTypeFilters = [
 type PartyTypeFilter = typeof partyTypeFilters[number]['value'];
 
 const CasesPage = () => {
-  const location = useLocation();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
   const [searchMode, setSearchMode] = useState<SearchMode>('case');
   const [partyTypeFilter, setPartyTypeFilter] = useState<PartyTypeFilter>('all');
-
-  // Handle focus from global search shortcut
-  useEffect(() => {
-    const state = location.state as { focusSearch?: boolean } | null;
-    if (state?.focusSearch && searchInputRef.current) {
-      searchInputRef.current.focus();
-      searchInputRef.current.select();
-      // Clear the state to prevent re-focusing on subsequent renders
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state]);
 
   const { data: cases, isLoading } = useQuery({
     queryKey: ['cases-with-details'],
@@ -215,8 +200,6 @@ const CasesPage = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              ref={searchInputRef}
-              data-search-input
               placeholder={
                 searchMode === 'case' 
                   ? "Search by case number, title, or description..." 
@@ -226,7 +209,7 @@ const CasesPage = () => {
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-muted border-border"
+              className="pl-9 pr-16 bg-muted border-border"
             />
             <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
               <span className="text-xs">⌘</span>K
