@@ -10,6 +10,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { user, isAuthorized, isPending, loading } = useAuth();
   const location = useLocation();
 
+  // Show loading while auth state is being determined
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -18,17 +19,21 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
+  // Not logged in - redirect to auth
   if (!user) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
+  // Logged in but pending approval - redirect to pending page
   if (isPending) {
     return <Navigate to="/pending" replace />;
   }
 
-  if (!isAuthorized) {
-    return <Navigate to="/auth" replace />;
+  // Logged in and authorized - render content
+  if (isAuthorized) {
+    return <>{children}</>;
   }
 
-  return <>{children}</>;
+  // Fallback - redirect to auth (shouldn't happen normally)
+  return <Navigate to="/auth" replace />;
 }
