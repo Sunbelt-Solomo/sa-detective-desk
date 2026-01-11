@@ -181,6 +181,7 @@ export type Database = {
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id: string
+          image_url: string | null
           location: string
           updated_at: string
         }
@@ -193,6 +194,7 @@ export type Database = {
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id?: string
+          image_url?: string | null
           location: string
           updated_at?: string
         }
@@ -205,6 +207,7 @@ export type Database = {
           description?: string
           evidence_type?: Database["public"]["Enums"]["evidence_type"]
           id?: string
+          image_url?: string | null
           location?: string
           updated_at?: string
         }
