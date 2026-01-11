@@ -1,5 +1,7 @@
-import { CasePriority } from '@/types/case';
 import { AlertTriangle, ArrowDown, ArrowUp, Flame } from 'lucide-react';
+import { Database } from '@/integrations/supabase/types';
+
+type CasePriority = Database['public']['Enums']['case_priority'];
 
 interface CasePriorityBadgeProps {
   priority: CasePriority;

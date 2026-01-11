@@ -1,8 +1,9 @@
 import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseStatusBadge } from '@/components/cases/CaseStatusBadge';
 import { CasePriorityBadge } from '@/components/cases/CasePriorityBadge';
-import { mockCases } from '@/data/mockCases';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -12,12 +13,16 @@ import {
   FileText,
   Package,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { Database } from '@/integrations/supabase/types';
 
-const EvidenceTypeBadge = ({ type }: { type: string }) => {
-  const styles: Record<string, string> = {
+type EvidenceType = Database['public']['Enums']['evidence_type'];
+
+const EvidenceTypeBadge = ({ type }: { type: EvidenceType }) => {
+  const styles: Record<EvidenceType, string> = {
     physical: 'bg-warning/20 text-warning border border-warning/30',
     digital: 'bg-info/20 text-info border border-info/30',
     document: 'bg-primary/20 text-primary border border-primary/30',
@@ -26,7 +31,7 @@ const EvidenceTypeBadge = ({ type }: { type: string }) => {
   };
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase ${styles[type] || styles.physical}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase ${styles[type]}`}>
       {type}
     </span>
   );
@@ -34,7 +39,87 @@ const EvidenceTypeBadge = ({ type }: { type: string }) => {
 
 const CaseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
-  const caseData = mockCases.find((c) => c.id === id);
+
+  const { data: caseData, isLoading } = useQuery({
+    queryKey: ['case', id],
+    queryFn: async () => {
+      if (!id) throw new Error('No case ID');
+
+      const { data: caseRow, error } = await supabase
+        .from('cases')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!caseRow) return null;
+
+      // Fetch evidence
+      const { data: evidence } = await supabase
+        .from('evidence')
+        .select('*')
+        .eq('case_id', id)
+        .order('created_at', { ascending: false });
+
+      // Fetch notes
+      const { data: notes } = await supabase
+        .from('case_notes')
+        .select('*')
+        .eq('case_id', id)
+        .order('created_at', { ascending: false });
+
+      // Fetch assigned officers
+      const { data: assignments } = await supabase
+        .from('case_assignments')
+        .select('user_id')
+        .eq('case_id', id);
+
+      // Fetch profiles
+      const userIds = [
+        caseRow.lead_detective_id,
+        caseRow.created_by,
+        ...(assignments?.map(a => a.user_id) || []),
+        ...(evidence?.map(e => e.collected_by) || []),
+        ...(notes?.map(n => n.author_id) || []),
+      ].filter((id): id is string => id !== null);
+
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, rank, badge_number')
+        .in('user_id', userIds.length > 0 ? userIds : ['']);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+
+      return {
+        ...caseRow,
+        leadDetective: caseRow.lead_detective_id 
+          ? profileMap.get(caseRow.lead_detective_id)?.full_name || 'Unknown'
+          : 'Unassigned',
+        evidence: evidence?.map(e => ({
+          ...e,
+          collectedByName: profileMap.get(e.collected_by)?.full_name || 'Unknown',
+        })) || [],
+        notes: notes?.map(n => ({
+          ...n,
+          authorName: profileMap.get(n.author_id)?.full_name || 'Unknown',
+        })) || [],
+        assignedOfficers: assignments?.map(a => 
+          profileMap.get(a.user_id)?.full_name || 'Unknown'
+        ) || [],
+      };
+    },
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   if (!caseData) {
     return (
@@ -66,7 +151,7 @@ const CaseDetailPage = () => {
       <div className="glass-panel p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
           <div>
-            <p className="font-mono text-sm text-primary mb-2">{caseData.caseNumber}</p>
+            <p className="font-mono text-sm text-primary mb-2">{caseData.case_number}</p>
             <h1 className="text-2xl font-bold text-foreground mb-2">{caseData.title}</h1>
             <div className="flex items-center gap-3">
               <CaseStatusBadge status={caseData.status} />
@@ -80,7 +165,7 @@ const CaseDetailPage = () => {
           )}
         </div>
 
-        <p className="text-muted-foreground mb-6">{caseData.description}</p>
+        <p className="text-muted-foreground mb-6">{caseData.description || 'No description provided.'}</p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="flex items-center gap-2">
@@ -94,21 +179,21 @@ const CaseDetailPage = () => {
             <MapPin className="w-4 h-4 text-primary" />
             <div>
               <p className="text-xs text-muted-foreground">Location</p>
-              <p className="text-sm font-medium text-foreground">{caseData.location}</p>
+              <p className="text-sm font-medium text-foreground">{caseData.location || 'Unknown'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-primary" />
             <div>
               <p className="text-xs text-muted-foreground">Opened</p>
-              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.createdAt), 'MMM d, yyyy')}</p>
+              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.created_at), 'MMM d, yyyy')}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-primary" />
             <div>
               <p className="text-xs text-muted-foreground">Last Updated</p>
-              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updatedAt), 'MMM d, yyyy HH:mm')}</p>
+              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updated_at), 'MMM d, yyyy HH:mm')}</p>
             </div>
           </div>
         </div>
@@ -131,15 +216,15 @@ const CaseDetailPage = () => {
                   <div key={evidence.id} className="p-4 bg-muted rounded-lg border border-border">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <EvidenceTypeBadge type={evidence.type} />
+                        <EvidenceTypeBadge type={evidence.evidence_type} />
                         <p className="text-sm font-medium text-foreground mt-2">{evidence.description}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-3">
                       <p>📍 {evidence.location}</p>
-                      <p>📅 {evidence.collectedDate}</p>
-                      <p>👤 {evidence.collectedBy}</p>
-                      <p>🔗 Chain: {evidence.chainOfCustody.length} transfers</p>
+                      <p>📅 {evidence.collected_date}</p>
+                      <p>👤 {evidence.collectedByName}</p>
+                      <p>🔗 Chain: {evidence.chain_of_custody?.length || 0} transfers</p>
                     </div>
                   </div>
                 ))}
@@ -161,9 +246,9 @@ const CaseDetailPage = () => {
                 {caseData.notes.map((note) => (
                   <div key={note.id} className="p-4 bg-muted rounded-lg border border-border">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-medium text-foreground">{note.author}</p>
+                      <p className="text-sm font-medium text-foreground">{note.authorName}</p>
                       <p className="text-xs text-muted-foreground">
-                        {format(new Date(note.createdAt), 'MMM d, yyyy HH:mm')}
+                        {format(new Date(note.created_at), 'MMM d, yyyy HH:mm')}
                       </p>
                     </div>
                     <p className="text-sm text-muted-foreground">{note.content}</p>
@@ -200,9 +285,9 @@ const CaseDetailPage = () => {
           {/* Suspects */}
           <div className="glass-panel p-5">
             <h3 className="font-semibold text-foreground mb-3">Suspects</h3>
-            {caseData.suspects.length > 0 ? (
+            {(caseData.suspects?.length ?? 0) > 0 ? (
               <ul className="space-y-2">
-                {caseData.suspects.map((suspect, idx) => (
+                {caseData.suspects?.map((suspect, idx) => (
                   <li key={idx} className="text-sm text-muted-foreground">
                     {suspect}
                   </li>
@@ -216,9 +301,9 @@ const CaseDetailPage = () => {
           {/* Victims */}
           <div className="glass-panel p-5">
             <h3 className="font-semibold text-foreground mb-3">Victims / Affected Parties</h3>
-            {caseData.victims.length > 0 ? (
+            {(caseData.victims?.length ?? 0) > 0 ? (
               <ul className="space-y-2">
-                {caseData.victims.map((victim, idx) => (
+                {caseData.victims?.map((victim, idx) => (
                   <li key={idx} className="text-sm text-muted-foreground">
                     {victim}
                   </li>
