@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { logCaseActivity } from '@/lib/activityLogger';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -25,13 +27,18 @@ interface UpdateCaseStatusProps {
 export function UpdateCaseStatus({ caseId, currentStatus, currentPriority }: UpdateCaseStatusProps) {
   const [status, setStatus] = useState<CaseStatus>(currentStatus);
   const [priority, setPriority] = useState<CasePriority>(currentPriority);
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const updateMutation = useMutation({
     mutationFn: async () => {
+      if (!user) throw new Error('Not authenticated');
+
       const updates: { status?: CaseStatus; priority?: CasePriority; closed_at?: string | null } = {};
+      const statusChanged = status !== currentStatus;
+      const priorityChanged = priority !== currentPriority;
       
-      if (status !== currentStatus) {
+      if (statusChanged) {
         updates.status = status;
         // Set closed_at when closing a case
         if (status === 'closed') {
@@ -41,7 +48,7 @@ export function UpdateCaseStatus({ caseId, currentStatus, currentPriority }: Upd
         }
       }
       
-      if (priority !== currentPriority) {
+      if (priorityChanged) {
         updates.priority = priority;
       }
 
@@ -55,6 +62,27 @@ export function UpdateCaseStatus({ caseId, currentStatus, currentPriority }: Upd
         .eq('id', caseId);
 
       if (error) throw error;
+
+      // Log activities
+      if (statusChanged) {
+        await logCaseActivity({
+          caseId,
+          userId: user.id,
+          activityType: 'status_change',
+          description: `Changed status from "${currentStatus}" to "${status}"`,
+          metadata: { from: currentStatus, to: status },
+        });
+      }
+
+      if (priorityChanged) {
+        await logCaseActivity({
+          caseId,
+          userId: user.id,
+          activityType: 'priority_change',
+          description: `Changed priority from "${currentPriority}" to "${priority}"`,
+          metadata: { from: currentPriority, to: priority },
+        });
+      }
     },
     onSuccess: () => {
       toast.success('Case updated');

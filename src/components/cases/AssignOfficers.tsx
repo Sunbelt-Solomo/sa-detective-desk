@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { logCaseActivity } from '@/lib/activityLogger';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -21,6 +23,7 @@ interface AssignOfficersProps {
 export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: AssignOfficersProps) {
   const [selectedOfficer, setSelectedOfficer] = useState<string>('');
   const [selectedLead, setSelectedLead] = useState<string>(currentLeadId || '');
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   // Fetch all authorized personnel
@@ -44,6 +47,8 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
 
   const assignMutation = useMutation({
     mutationFn: async (userId: string) => {
+      if (!user) throw new Error('Not authenticated');
+
       const { error } = await supabase
         .from('case_assignments')
         .insert({
@@ -52,6 +57,15 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
         });
 
       if (error) throw error;
+
+      const officerName = officers?.find(o => o.user_id === userId)?.full_name || 'Unknown';
+      await logCaseActivity({
+        caseId,
+        userId: user.id,
+        activityType: 'officer_assigned',
+        description: `Assigned ${officerName} to the case`,
+        metadata: { assigned_user_id: userId, assigned_user_name: officerName },
+      });
     },
     onSuccess: () => {
       toast.success('Officer assigned');
@@ -65,6 +79,10 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
 
   const unassignMutation = useMutation({
     mutationFn: async (userId: string) => {
+      if (!user) throw new Error('Not authenticated');
+
+      const officerName = officers?.find(o => o.user_id === userId)?.full_name || 'Unknown';
+
       const { error } = await supabase
         .from('case_assignments')
         .delete()
@@ -72,6 +90,14 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
         .eq('user_id', userId);
 
       if (error) throw error;
+
+      await logCaseActivity({
+        caseId,
+        userId: user.id,
+        activityType: 'officer_unassigned',
+        description: `Removed ${officerName} from the case`,
+        metadata: { removed_user_id: userId, removed_user_name: officerName },
+      });
     },
     onSuccess: () => {
       toast.success('Officer removed from case');
@@ -84,12 +110,23 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
 
   const updateLeadMutation = useMutation({
     mutationFn: async (leadId: string | null) => {
+      if (!user) throw new Error('Not authenticated');
+
       const { error } = await supabase
         .from('cases')
         .update({ lead_detective_id: leadId })
         .eq('id', caseId);
 
       if (error) throw error;
+
+      const leadName = leadId ? officers?.find(o => o.user_id === leadId)?.full_name : null;
+      await logCaseActivity({
+        caseId,
+        userId: user.id,
+        activityType: 'lead_changed',
+        description: leadName ? `Set ${leadName} as lead detective` : 'Removed lead detective',
+        metadata: { new_lead_id: leadId, new_lead_name: leadName },
+      });
     },
     onSuccess: () => {
       toast.success('Lead detective updated');
