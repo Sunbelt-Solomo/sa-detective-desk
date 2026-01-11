@@ -305,11 +305,7 @@ const CaseDetailPage = () => {
           </div>
 
           {/* Suspects & Victims Management */}
-          <ManagePartiesForm
-            caseId={id!}
-            currentSuspects={caseData.suspects || []}
-            currentVictims={caseData.victims || []}
-          />
+          <ManagePartiesForm caseId={id!} />
         </div>
       </div>
     </MainLayout>

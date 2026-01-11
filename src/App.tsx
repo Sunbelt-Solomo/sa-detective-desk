@@ -12,6 +12,7 @@ import NewCase from "./pages/NewCase";
 import Auth from "./pages/Auth";
 import Pending from "./pages/Pending";
 import AdminPanel from "./pages/AdminPanel";
+import PartyDetail from "./pages/PartyDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/cases/new" element={<ProtectedRoute><NewCase /></ProtectedRoute>} />
             <Route path="/cases/:id" element={<ProtectedRoute><CaseDetail /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
+            <Route path="/parties/:id" element={<ProtectedRoute><PartyDetail /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
