@@ -6,6 +6,8 @@ import { CaseStatusBadge } from '@/components/cases/CaseStatusBadge';
 import { CasePriorityBadge } from '@/components/cases/CasePriorityBadge';
 import { AddEvidenceForm } from '@/components/cases/AddEvidenceForm';
 import { AddNoteForm } from '@/components/cases/AddNoteForm';
+import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
+import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -16,7 +18,8 @@ import {
   Package,
   Clock,
   AlertTriangle,
-  Loader2
+  Loader2,
+  Settings
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Database } from '@/integrations/supabase/types';
@@ -108,6 +111,7 @@ const CaseDetailPage = () => {
         assignedOfficers: assignments?.map(a => 
           profileMap.get(a.user_id)?.full_name || 'Unknown'
         ) || [],
+        assignedUserIds: assignments?.map(a => a.user_id) || [],
       };
     },
     enabled: !!id,
@@ -273,23 +277,30 @@ const CaseDetailPage = () => {
 
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* Case Management */}
+          <div className="glass-panel p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Settings className="w-5 h-5 text-primary" />
+              <h3 className="font-semibold text-foreground">Case Management</h3>
+            </div>
+            <UpdateCaseStatus 
+              caseId={id!} 
+              currentStatus={caseData.status} 
+              currentPriority={caseData.priority} 
+            />
+          </div>
+
           {/* Assigned Officers */}
           <div className="glass-panel p-5">
             <div className="flex items-center gap-2 mb-4">
               <Users className="w-5 h-5 text-primary" />
               <h3 className="font-semibold text-foreground">Assigned Personnel</h3>
             </div>
-            <ul className="space-y-2">
-              <li className="text-sm">
-                <span className="text-primary font-medium">Lead:</span>{' '}
-                <span className="text-foreground">{caseData.leadDetective}</span>
-              </li>
-              {caseData.assignedOfficers.map((officer, idx) => (
-                <li key={idx} className="text-sm text-muted-foreground">
-                  {officer}
-                </li>
-              ))}
-            </ul>
+            <AssignOfficers 
+              caseId={id!}
+              currentLeadId={caseData.lead_detective_id}
+              assignedUserIds={caseData.assignedUserIds}
+            />
           </div>
 
           {/* Suspects */}
