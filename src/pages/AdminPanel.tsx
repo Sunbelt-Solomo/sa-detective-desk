@@ -1,0 +1,331 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { useAuth } from '@/hooks/useAuth';
+import { Navigate } from 'react-router-dom';
+import { 
+  Users, 
+  UserCheck, 
+  Shield, 
+  Loader2,
+  AlertTriangle,
+  CheckCircle2
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import { Database } from '@/integrations/supabase/types';
+
+type AppRole = Database['public']['Enums']['app_role'];
+
+const roleOptions: { value: AppRole; label: string; description: string }[] = [
+  { value: 'officer', label: 'Officer', description: 'Basic access to view cases' },
+  { value: 'detective', label: 'Detective', description: 'Can create and manage cases' },
+  { value: 'lead_detective', label: 'Lead Detective', description: 'Full case management and assignments' },
+  { value: 'admin', label: 'Admin', description: 'Full system access including user management' },
+];
+
+const AdminPanel = () => {
+  const { role, loading: authLoading } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedRoles, setSelectedRoles] = useState<Record<string, AppRole>>({});
+
+  // Fetch all profiles with their roles
+  const { data: users, isLoading } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: async () => {
+      // Fetch all profiles
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (profilesError) throw profilesError;
+
+      // Fetch all roles
+      const { data: roles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('user_id, role');
+
+      if (rolesError) throw rolesError;
+
+      // Map roles by user_id
+      const roleMap = new Map(roles?.map(r => [r.user_id, r.role]) || []);
+
+      return profiles.map(p => ({
+        ...p,
+        role: roleMap.get(p.user_id) || null,
+        isPending: !roleMap.has(p.user_id),
+      }));
+    },
+    enabled: role === 'admin',
+  });
+
+  // Mutation to assign role
+  const assignRoleMutation = useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: AppRole }) => {
+      const { error } = await supabase
+        .from('user_roles')
+        .insert({ user_id: userId, role: newRole });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('User approved successfully');
+    },
+    onError: (error) => {
+      toast.error(`Failed to approve user: ${error.message}`);
+    },
+  });
+
+  // Mutation to update role
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: AppRole }) => {
+      const { error } = await supabase
+        .from('user_roles')
+        .update({ role: newRole })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('Role updated successfully');
+    },
+    onError: (error) => {
+      toast.error(`Failed to update role: ${error.message}`);
+    },
+  });
+
+  // Mutation to remove role (revoke access)
+  const revokeAccessMutation = useMutation({
+    mutationFn: async ({ userId }: { userId: string }) => {
+      const { error } = await supabase
+        .from('user_roles')
+        .delete()
+        .eq('user_id', userId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('Access revoked');
+    },
+    onError: (error) => {
+      toast.error(`Failed to revoke access: ${error.message}`);
+    },
+  });
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Only admins can access
+  if (role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
+
+  const pendingUsers = users?.filter(u => u.isPending) || [];
+  const approvedUsers = users?.filter(u => !u.isPending) || [];
+
+  const handleApprove = (userId: string) => {
+    const selectedRole = selectedRoles[userId] || 'officer';
+    assignRoleMutation.mutate({ userId, newRole: selectedRole });
+  };
+
+  return (
+    <MainLayout>
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <Shield className="w-6 h-6 text-primary" />
+          <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+        </div>
+        <p className="text-muted-foreground">
+          Manage user access and role assignments
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="glass-panel p-12 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {/* Pending Approvals */}
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <AlertTriangle className="w-5 h-5 text-warning" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Pending Approvals
+              </h2>
+              <span className="ml-2 px-2 py-0.5 rounded-full bg-warning/20 text-warning text-xs font-medium">
+                {pendingUsers.length}
+              </span>
+            </div>
+
+            {pendingUsers.length > 0 ? (
+              <div className="space-y-3">
+                {pendingUsers.map((user) => (
+                  <div key={user.id} className="glass-panel p-4">
+                    <div className="flex flex-col md:flex-row md:items-center gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Users className="w-4 h-4 text-primary" />
+                          <p className="font-medium text-foreground">{user.full_name}</p>
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          <span>{user.rank}</span>
+                          <span className="mx-2">•</span>
+                          <span className="font-mono">{user.badge_number}</span>
+                          <span className="mx-2">•</span>
+                          <span>{user.department}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Registered: {new Date(user.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <select
+                          value={selectedRoles[user.user_id] || 'officer'}
+                          onChange={(e) => setSelectedRoles(prev => ({
+                            ...prev,
+                            [user.user_id]: e.target.value as AppRole
+                          }))}
+                          className="h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+                        >
+                          {roleOptions.map(option => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <Button
+                          onClick={() => handleApprove(user.user_id)}
+                          disabled={assignRoleMutation.isPending}
+                          className="bg-success text-success-foreground hover:bg-success/90"
+                        >
+                          {assignRoleMutation.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>
+                              <UserCheck className="w-4 h-4 mr-2" />
+                              Approve
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="glass-panel p-8 text-center">
+                <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-2" />
+                <p className="text-muted-foreground">No pending approvals</p>
+              </div>
+            )}
+          </div>
+
+          {/* Approved Users */}
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <UserCheck className="w-5 h-5 text-success" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Active Personnel
+              </h2>
+              <span className="ml-2 px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-medium">
+                {approvedUsers.length}
+              </span>
+            </div>
+
+            {approvedUsers.length > 0 ? (
+              <div className="glass-panel overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Name</th>
+                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Rank</th>
+                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Badge</th>
+                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Role</th>
+                      <th className="text-right px-4 py-3 text-sm font-medium text-muted-foreground">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {approvedUsers.map((user) => (
+                      <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-foreground">{user.full_name}</p>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-muted-foreground">
+                          {user.rank}
+                        </td>
+                        <td className="px-4 py-3 text-sm font-mono text-muted-foreground">
+                          {user.badge_number}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                            user.role === 'admin' 
+                              ? 'bg-primary/20 text-primary' 
+                              : user.role === 'lead_detective'
+                              ? 'bg-warning/20 text-warning'
+                              : user.role === 'detective'
+                              ? 'bg-info/20 text-info'
+                              : 'bg-muted text-muted-foreground'
+                          }`}>
+                            {user.role?.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <select
+                              value={user.role || 'officer'}
+                              onChange={(e) => {
+                                updateRoleMutation.mutate({ 
+                                  userId: user.user_id, 
+                                  newRole: e.target.value as AppRole 
+                                });
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
+                            >
+                              {roleOptions.map(option => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              Revoke
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="glass-panel p-8 text-center">
+                <p className="text-muted-foreground">No approved users yet</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </MainLayout>
+  );
+};
+
+export default AdminPanel;

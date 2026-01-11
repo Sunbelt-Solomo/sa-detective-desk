@@ -7,7 +7,8 @@ import {
   Search,
   Shield,
   LogOut,
-  User
+  User,
+  Users
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
 import { useAuth } from '@/hooks/useAuth';
@@ -22,7 +23,9 @@ const navigation = [
 
 export function Sidebar() {
   const location = useLocation();
-  const { profile, signOut } = useAuth();
+  const { profile, role, signOut } = useAuth();
+
+  const isAdmin = role === 'admin';
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
@@ -52,7 +55,9 @@ export function Sidebar() {
             <User className="w-4 h-4 text-primary" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{profile.full_name}</p>
-              <p className="text-xs text-muted-foreground">{profile.rank} • {profile.badge_number}</p>
+              <p className="text-xs text-muted-foreground">
+                {profile.rank} • {role ? role.replace('_', ' ') : 'Pending'}
+              </p>
             </div>
           </div>
         </div>
@@ -82,6 +87,31 @@ export function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Admin Section */}
+        {isAdmin && (
+          <>
+            <div className="pt-4 pb-2">
+              <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Administration
+              </p>
+            </div>
+            <Link
+              to="/admin"
+              className={`
+                flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+                transition-all duration-200
+                ${location.pathname === '/admin'
+                  ? 'bg-sidebar-accent text-primary gold-glow' 
+                  : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                }
+              `}
+            >
+              <Users className="w-5 h-5" />
+              User Management
+            </Link>
+          </>
+        )}
       </nav>
 
       {/* Footer */}
