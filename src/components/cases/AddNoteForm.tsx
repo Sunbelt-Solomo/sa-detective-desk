@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { logCaseActivity } from '@/lib/activityLogger';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
@@ -40,6 +41,15 @@ export function AddNoteForm({ caseId }: AddNoteFormProps) {
       });
 
       if (error) throw error;
+
+      // Log activity
+      await logCaseActivity({
+        caseId,
+        userId: user.id,
+        activityType: 'note_added',
+        description: 'Added a new case note',
+        metadata: { preview: result.data.content.substring(0, 100) },
+      });
     },
     onSuccess: () => {
       toast.success('Note added');

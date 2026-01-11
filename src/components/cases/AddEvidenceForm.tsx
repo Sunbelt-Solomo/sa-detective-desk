@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { logCaseActivity } from '@/lib/activityLogger';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -155,6 +156,19 @@ export function AddEvidenceForm({ caseId }: AddEvidenceFormProps) {
       });
 
       if (error) throw error;
+
+      // Log activity
+      await logCaseActivity({
+        caseId,
+        userId: user.id,
+        activityType: 'evidence_added',
+        description: `Added ${result.data.evidence_type} evidence: ${result.data.description.substring(0, 50)}${result.data.description.length > 50 ? '...' : ''}`,
+        metadata: { 
+          evidence_type: result.data.evidence_type,
+          location: result.data.location,
+          has_image: !!imageUrl,
+        },
+      });
     },
     onSuccess: () => {
       toast.success('Evidence logged successfully');

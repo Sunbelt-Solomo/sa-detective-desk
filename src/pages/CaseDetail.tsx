@@ -12,6 +12,7 @@ import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
 import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
 import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
+import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
 import {
   ArrowLeft, 
@@ -25,7 +26,8 @@ import {
   AlertTriangle,
   Loader2,
   Settings,
-  Radio
+  Radio,
+  Activity
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Database } from '@/integrations/supabase/types';
@@ -323,6 +325,15 @@ const CaseDetailPage = () => {
             <div className="mt-4 pt-4 border-t border-border">
               <AddNoteForm caseId={id!} />
             </div>
+          </div>
+
+          {/* Activity Timeline */}
+          <div className="glass-panel p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Activity className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">Activity Timeline</h2>
+            </div>
+            <CaseActivityTimeline caseId={id!} />
           </div>
         </div>
 
