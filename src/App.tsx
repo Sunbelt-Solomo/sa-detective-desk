@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import Index from "./pages/Index";
 import Cases from "./pages/Cases";
 import CaseDetail from "./pages/CaseDetail";
+import NewCase from "./pages/NewCase";
 import Auth from "./pages/Auth";
 import Pending from "./pages/Pending";
 import AdminPanel from "./pages/AdminPanel";
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/pending" element={<Pending />} />
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/cases" element={<ProtectedRoute><Cases /></ProtectedRoute>} />
+            <Route path="/cases/new" element={<ProtectedRoute><NewCase /></ProtectedRoute>} />
             <Route path="/cases/:id" element={<ProtectedRoute><CaseDetail /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
