@@ -178,52 +178,52 @@ const CasesPage = () => {
 
       {/* Search Mode Tabs */}
       <Tabs value={searchMode} onValueChange={(v) => setSearchMode(v as SearchMode)} className="mb-4">
-        <TabsList className="grid w-full max-w-xl grid-cols-3">
-          <TabsTrigger value="case" className="flex items-center gap-2">
-            <FileText className="w-4 h-4" />
-            Search Cases
+        <TabsList className="grid w-full max-w-xl grid-cols-3 h-auto">
+          <TabsTrigger value="case" className="flex items-center gap-1.5 px-2 py-2 text-xs sm:text-sm sm:gap-2 sm:px-3">
+            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden xs:inline">Search</span> Cases
           </TabsTrigger>
-          <TabsTrigger value="party" className="flex items-center gap-2">
-            <Users className="w-4 h-4" />
-            Find Parties
+          <TabsTrigger value="party" className="flex items-center gap-1.5 px-2 py-2 text-xs sm:text-sm sm:gap-2 sm:px-3">
+            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden xs:inline">Find</span> Parties
           </TabsTrigger>
-          <TabsTrigger value="cad" className="flex items-center gap-2">
-            <Radio className="w-4 h-4" />
-            CAD Incident
+          <TabsTrigger value="cad" className="flex items-center gap-1.5 px-2 py-2 text-xs sm:text-sm sm:gap-2 sm:px-3">
+            <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            CAD
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
       {/* Filters */}
-      <div className="glass-panel p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
+      <div className="glass-panel p-3 sm:p-4 mb-6">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder={
                 searchMode === 'case' 
-                  ? "Search by case number, title, or description..." 
+                  ? "Search cases..." 
                   : searchMode === 'party'
-                  ? "Search for suspect or victim name..."
-                  : "Search by CAD incident number..."
+                  ? "Search parties..."
+                  : "Search CAD..."
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-16 bg-muted border-border"
+              className="pl-9 pr-4 sm:pr-16 bg-muted border-border"
             />
             <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
               <span className="text-xs">⌘</span>K
             </kbd>
           </div>
           {searchMode === 'case' && (
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-muted-foreground" />
-              <div className="flex gap-1 flex-wrap">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+              <Filter className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <div className="flex gap-1.5">
                 {statusFilters.map((filter) => (
                   <button
                     key={filter.value}
                     onClick={() => setStatusFilter(filter.value)}
-                    className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       statusFilter === filter.value
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
@@ -236,14 +236,14 @@ const CasesPage = () => {
             </div>
           )}
           {searchMode === 'party' && (
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-muted-foreground" />
-              <div className="flex gap-1 flex-wrap">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+              <Filter className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <div className="flex gap-1.5">
                 {partyTypeFilters.map((filter) => (
                   <button
                     key={filter.value}
                     onClick={() => setPartyTypeFilter(filter.value)}
-                    className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       partyTypeFilter === filter.value
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
