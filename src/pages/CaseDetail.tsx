@@ -150,9 +150,11 @@ const CaseDetailPage = () => {
         evidence: evidence?.map(e => ({
           ...e,
           collectedByName: profileMap.get(e.collected_by)?.full_name || 'Unknown',
-          currentCustodianName: e.current_custodian_id 
-            ? profileMap.get(e.current_custodian_id)?.full_name || 'Unknown'
-            : profileMap.get(e.collected_by)?.full_name || 'Unknown',
+          // Use stored custodian_name if set, otherwise look up from profile, fallback to collector
+          currentCustodianName: e.current_custodian_name 
+            || (e.current_custodian_id ? profileMap.get(e.current_custodian_id)?.full_name : null)
+            || profileMap.get(e.collected_by)?.full_name 
+            || 'Unknown',
         })) || [],
         notes: notes?.map(n => ({
           ...n,
@@ -322,6 +324,7 @@ const CaseDetailPage = () => {
                           evidenceId={evidence.id}
                           caseId={id!}
                           currentCustodianId={evidence.current_custodian_id}
+                          currentCustodianName={evidence.currentCustodianName}
                           evidenceDescription={evidence.description}
                         />
                       </div>

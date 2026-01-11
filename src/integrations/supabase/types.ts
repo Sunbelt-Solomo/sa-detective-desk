@@ -220,6 +220,7 @@ export type Database = {
           collected_date: string
           created_at: string
           current_custodian_id: string | null
+          current_custodian_name: string | null
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id: string
@@ -234,6 +235,7 @@ export type Database = {
           collected_date?: string
           created_at?: string
           current_custodian_id?: string | null
+          current_custodian_name?: string | null
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id?: string
@@ -248,6 +250,7 @@ export type Database = {
           collected_date?: string
           created_at?: string
           current_custodian_id?: string | null
+          current_custodian_name?: string | null
           description?: string
           evidence_type?: Database["public"]["Enums"]["evidence_type"]
           id?: string
@@ -270,30 +273,36 @@ export type Database = {
           created_at: string
           evidence_id: string
           from_officer_id: string | null
+          from_officer_name: string | null
           id: string
           notes: string | null
           reason: string | null
-          to_officer_id: string
+          to_officer_id: string | null
+          to_officer_name: string | null
           transfer_date: string
         }
         Insert: {
           created_at?: string
           evidence_id: string
           from_officer_id?: string | null
+          from_officer_name?: string | null
           id?: string
           notes?: string | null
           reason?: string | null
-          to_officer_id: string
+          to_officer_id?: string | null
+          to_officer_name?: string | null
           transfer_date?: string
         }
         Update: {
           created_at?: string
           evidence_id?: string
           from_officer_id?: string | null
+          from_officer_name?: string | null
           id?: string
           notes?: string | null
           reason?: string | null
-          to_officer_id?: string
+          to_officer_id?: string | null
+          to_officer_name?: string | null
           transfer_date?: string
         }
         Relationships: [
