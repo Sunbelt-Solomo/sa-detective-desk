@@ -176,28 +176,29 @@ const PartyDetailPage = () => {
       {/* Back Button */}
       <Link 
         to="/cases" 
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4 sm:mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to Case Files
+        <span className="hidden sm:inline">Back to Case Files</span>
+        <span className="sm:hidden">Back</span>
       </Link>
 
       {/* Party Header */}
-      <div className="glass-panel p-6 mb-6">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+      <div className="glass-panel p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col gap-3 sm:gap-4 mb-3 sm:mb-4">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <User className="w-6 h-6 text-primary" />
-              <h1 className="text-2xl font-bold text-foreground">{partyData.name}</h1>
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <User className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground break-words">{partyData.name}</h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {suspectCases.length > 0 && (
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="text-xs">
                   Suspect in {suspectCases.length} case{suspectCases.length !== 1 ? 's' : ''}
                 </Badge>
               )}
               {victimCases.length > 0 && (
-                <Badge variant="outline">
+                <Badge variant="outline" className="text-xs">
                   Victim in {victimCases.length} case{victimCases.length !== 1 ? 's' : ''}
                 </Badge>
               )}
@@ -206,21 +207,21 @@ const PartyDetailPage = () => {
         </div>
 
         {partyData.description && (
-          <p className="text-muted-foreground mb-4">{partyData.description}</p>
+          <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">{partyData.description}</p>
         )}
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Calendar className="w-4 h-4" />
-          <span>Added on {format(new Date(partyData.created_at), 'MMM d, yyyy')}</span>
+        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span>Added {format(new Date(partyData.created_at), 'MMM d, yyyy')}</span>
         </div>
       </div>
 
       {/* OOC Information */}
-      <div className="glass-panel p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
+      <div className="glass-panel p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">OOC Contact Information</h2>
+            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">OOC Contact Info</h2>
           </div>
           {!isEditing ? (
             <Button 
@@ -230,15 +231,17 @@ const PartyDetailPage = () => {
                 initializeForm();
                 setIsEditing(true);
               }}
+              className="h-10 sm:h-9 w-full sm:w-auto"
             >
               Edit
             </Button>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex gap-2 w-full sm:w-auto">
               <Button 
                 variant="outline" 
                 size="sm" 
                 onClick={() => setIsEditing(false)}
+                className="h-10 sm:h-9 flex-1 sm:flex-none"
               >
                 Cancel
               </Button>
@@ -246,6 +249,7 @@ const PartyDetailPage = () => {
                 size="sm" 
                 onClick={() => updateOocMutation.mutate()}
                 disabled={updateOocMutation.isPending}
+                className="h-10 sm:h-9 flex-1 sm:flex-none"
               >
                 {updateOocMutation.isPending ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -260,61 +264,64 @@ const PartyDetailPage = () => {
 
         {isEditing ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="discord-username">Discord Username</Label>
+                <Label htmlFor="discord-username" className="text-sm">Discord Username</Label>
                 <Input
                   id="discord-username"
                   placeholder="e.g. username#1234"
                   value={discordUsername}
                   onChange={(e) => setDiscordUsername(e.target.value)}
+                  className="h-11 sm:h-10 text-base sm:text-sm"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="discord-id">Discord ID</Label>
+                <Label htmlFor="discord-id" className="text-sm">Discord ID</Label>
                 <Input
                   id="discord-id"
                   placeholder="e.g. 123456789012345678"
                   value={discordId}
                   onChange={(e) => setDiscordId(e.target.value)}
+                  className="h-11 sm:h-10 text-base sm:text-sm"
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ooc-notes">Notes</Label>
+              <Label htmlFor="ooc-notes" className="text-sm">Notes</Label>
               <Textarea
                 id="ooc-notes"
                 placeholder="Availability, timezone, how to reach them..."
                 value={oocNotes}
                 onChange={(e) => setOocNotes(e.target.value)}
-                rows={3}
+                rows={4}
+                className="text-base sm:text-sm min-h-[100px]"
               />
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Discord Username</p>
-                <p className="text-sm text-foreground font-medium">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-1 uppercase tracking-wide">Discord Username</p>
+                <p className="text-sm text-foreground font-medium break-all">
                   {partyData.discord_username || <span className="text-muted-foreground italic">Not set</span>}
                 </p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Discord ID</p>
-                <p className="text-sm text-foreground font-mono">
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-1 uppercase tracking-wide">Discord ID</p>
+                <p className="text-sm text-foreground font-mono break-all">
                   {partyData.discord_id || <span className="text-muted-foreground italic font-sans">Not set</span>}
                 </p>
               </div>
             </div>
             {partyData.ooc_notes && (
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Notes</p>
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-1 uppercase tracking-wide">Notes</p>
                 <p className="text-sm text-foreground whitespace-pre-wrap">{partyData.ooc_notes}</p>
               </div>
             )}
             {!partyData.discord_username && !partyData.discord_id && !partyData.ooc_notes && (
-              <p className="text-sm text-muted-foreground italic">No OOC contact information added yet.</p>
+              <p className="text-sm text-muted-foreground italic text-center py-2">No OOC contact information added yet.</p>
             )}
           </div>
         )}
@@ -322,13 +329,13 @@ const PartyDetailPage = () => {
 
       {/* Cases as Suspect */}
       {suspectCases.length > 0 && (
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <FileText className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">Cases as Suspect</h2>
-            <Badge variant="secondary">{suspectCases.length}</Badge>
+        <div className="mb-4 sm:mb-6">
+          <div className="flex items-center gap-2 mb-3 sm:mb-4">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">Cases as Suspect</h2>
+            <Badge variant="secondary" className="text-xs">{suspectCases.length}</Badge>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {suspectCases.map((caseData) => (
               <CaseCard key={caseData.id} caseData={caseData} />
             ))}
@@ -338,13 +345,13 @@ const PartyDetailPage = () => {
 
       {/* Cases as Victim */}
       {victimCases.length > 0 && (
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <FileText className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">Cases as Victim / Affected Party</h2>
-            <Badge variant="outline">{victimCases.length}</Badge>
+        <div className="mb-4 sm:mb-6">
+          <div className="flex items-center gap-2 mb-3 sm:mb-4">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">Cases as Victim</h2>
+            <Badge variant="outline" className="text-xs">{victimCases.length}</Badge>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {victimCases.map((caseData) => (
               <CaseCard key={caseData.id} caseData={caseData} />
             ))}
@@ -353,8 +360,8 @@ const PartyDetailPage = () => {
       )}
 
       {partyData.cases.length === 0 && (
-        <div className="glass-panel p-12 text-center">
-          <p className="text-muted-foreground">This individual is not currently linked to any cases.</p>
+        <div className="glass-panel p-8 sm:p-12 text-center">
+          <p className="text-sm text-muted-foreground">This individual is not currently linked to any cases.</p>
         </div>
       )}
     </MainLayout>
