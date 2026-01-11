@@ -14,6 +14,8 @@ import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
 import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
 import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
 import { ExportCaseReport } from '@/components/cases/ExportCaseReport';
+import { EvidenceTransferForm } from '@/components/cases/EvidenceTransferForm';
+import { ChainOfCustody } from '@/components/cases/ChainOfCustody';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -123,12 +125,13 @@ const CaseDetailPage = () => {
         .select('user_id')
         .eq('case_id', id);
 
-      // Fetch profiles
+      // Fetch profiles - include current custodians
       const userIds = [
         caseRow.lead_detective_id,
         caseRow.created_by,
         ...(assignments?.map(a => a.user_id) || []),
         ...(evidence?.map(e => e.collected_by) || []),
+        ...(evidence?.map(e => e.current_custodian_id).filter(Boolean) || []),
         ...(notes?.map(n => n.author_id) || []),
       ].filter((id): id is string => id !== null);
 
@@ -147,6 +150,9 @@ const CaseDetailPage = () => {
         evidence: evidence?.map(e => ({
           ...e,
           collectedByName: profileMap.get(e.collected_by)?.full_name || 'Unknown',
+          currentCustodianName: e.current_custodian_id 
+            ? profileMap.get(e.current_custodian_id)?.full_name || 'Unknown'
+            : profileMap.get(e.collected_by)?.full_name || 'Unknown',
         })) || [],
         notes: notes?.map(n => ({
           ...n,
@@ -300,10 +306,24 @@ const CaseDetailPage = () => {
               <div className="space-y-3">
                 {caseData.evidence.map((evidence) => (
                   <div key={evidence.id} className="p-3 sm:p-4 bg-muted rounded-lg border border-border">
-                    <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="min-w-0 flex-1">
                         <EvidenceTypeBadge type={evidence.evidence_type} />
                         <p className="text-xs sm:text-sm font-medium text-foreground mt-2 break-words">{evidence.description}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <ChainOfCustody
+                          evidenceId={evidence.id}
+                          collectedBy={evidence.collected_by}
+                          collectedByName={evidence.collectedByName}
+                          collectedDate={evidence.collected_date}
+                        />
+                        <EvidenceTransferForm
+                          evidenceId={evidence.id}
+                          caseId={id!}
+                          currentCustodianId={evidence.current_custodian_id}
+                          evidenceDescription={evidence.description}
+                        />
                       </div>
                     </div>
                     {evidence.image_url && (
@@ -322,8 +342,8 @@ const CaseDetailPage = () => {
                     <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-muted-foreground mt-3">
                       <p className="truncate">📍 {evidence.location}</p>
                       <p>📅 {evidence.collected_date}</p>
-                      <p className="truncate">👤 {evidence.collectedByName}</p>
-                      <p>🔗 {evidence.chain_of_custody?.length || 0} transfers</p>
+                      <p className="truncate">👤 Collected: {evidence.collectedByName}</p>
+                      <p className="truncate">🔒 Custodian: {evidence.currentCustodianName}</p>
                     </div>
                   </div>
                 ))}

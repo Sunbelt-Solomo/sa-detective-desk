@@ -152,6 +152,7 @@ export function AddEvidenceForm({ caseId }: AddEvidenceFormProps) {
         evidence_type: result.data.evidence_type,
         location: result.data.location,
         collected_by: user.id,
+        current_custodian_id: user.id, // Set initial custodian to collector
         image_url: imageUrl,
       });
 

@@ -219,6 +219,7 @@ export type Database = {
           collected_by: string
           collected_date: string
           created_at: string
+          current_custodian_id: string | null
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id: string
@@ -232,6 +233,7 @@ export type Database = {
           collected_by: string
           collected_date?: string
           created_at?: string
+          current_custodian_id?: string | null
           description: string
           evidence_type: Database["public"]["Enums"]["evidence_type"]
           id?: string
@@ -245,6 +247,7 @@ export type Database = {
           collected_by?: string
           collected_date?: string
           created_at?: string
+          current_custodian_id?: string | null
           description?: string
           evidence_type?: Database["public"]["Enums"]["evidence_type"]
           id?: string
@@ -258,6 +261,47 @@ export type Database = {
             columns: ["case_id"]
             isOneToOne: false
             referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_custody_transfers: {
+        Row: {
+          created_at: string
+          evidence_id: string
+          from_officer_id: string | null
+          id: string
+          notes: string | null
+          reason: string | null
+          to_officer_id: string
+          transfer_date: string
+        }
+        Insert: {
+          created_at?: string
+          evidence_id: string
+          from_officer_id?: string | null
+          id?: string
+          notes?: string | null
+          reason?: string | null
+          to_officer_id: string
+          transfer_date?: string
+        }
+        Update: {
+          created_at?: string
+          evidence_id?: string
+          from_officer_id?: string | null
+          id?: string
+          notes?: string | null
+          reason?: string | null
+          to_officer_id?: string
+          transfer_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_custody_transfers_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "evidence"
             referencedColumns: ["id"]
           },
         ]
