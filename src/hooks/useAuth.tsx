@@ -42,36 +42,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const initialize = async () => {
       try {
         // Get initial session
-        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          console.error('Session error:', sessionError);
+        }
         
         if (!mounted) return;
+        
+        console.log('Initial session:', initialSession?.user?.id ?? 'no user');
         
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
         
         if (initialSession?.user) {
           // Fetch profile
-          const { data: profileData } = await supabase
+          const { data: profileData, error: profileError } = await supabase
             .from('profiles')
             .select('*')
             .eq('user_id', initialSession.user.id)
             .maybeSingle();
           
+          if (profileError) {
+            console.error('Profile fetch error:', profileError);
+          } else {
+            console.log('Profile loaded:', profileData?.full_name);
+          }
+          
           if (mounted) setProfile(profileData);
 
-          // Fetch role (get highest privilege role)
-          const { data: roleData } = await supabase
+          // Fetch role (get first role found)
+          const { data: roleData, error: roleError } = await supabase
             .from('user_roles')
             .select('role')
             .eq('user_id', initialSession.user.id)
             .limit(1)
             .maybeSingle();
           
+          if (roleError) {
+            console.error('Role fetch error:', roleError);
+          } else {
+            console.log('Role loaded:', roleData?.role ?? 'no role');
+          }
+          
           if (mounted) setRole(roleData?.role ?? null);
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
       } finally {
+        console.log('Auth loading complete');
         if (mounted) setLoading(false);
       }
     };
