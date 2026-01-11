@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useRecentItems } from '@/hooks/useRecentItems';
@@ -15,6 +15,7 @@ import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
 import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
 import { ExportCaseReport } from '@/components/cases/ExportCaseReport';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   ArrowLeft, 
   MapPin, 
@@ -28,7 +29,8 @@ import {
   Loader2,
   Settings,
   Radio,
-  Activity
+  Activity,
+  ChevronDown
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Database } from '@/integrations/supabase/types';
@@ -50,6 +52,38 @@ const EvidenceTypeBadge = ({ type }: { type: EvidenceType }) => {
     </span>
   );
 };
+
+interface CollapsibleSectionProps {
+  icon: React.ReactNode;
+  title: string;
+  count?: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}
+
+function CollapsibleSection({ icon, title, count, defaultOpen = true, children, action }: CollapsibleSectionProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="glass-panel">
+      <CollapsibleTrigger className="flex items-center gap-2 w-full p-4 sm:p-6 text-left">
+        <span className="text-primary">{icon}</span>
+        <h2 className="text-base sm:text-lg font-semibold text-foreground flex-1">{title}</h2>
+        {count !== undefined && (
+          <span className="text-xs sm:text-sm text-muted-foreground">{count} items</span>
+        )}
+        {action && <div onClick={(e) => e.stopPropagation()}>{action}</div>}
+        <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="px-4 pb-4 sm:px-6 sm:pb-6 pt-0">
+          {children}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
 
 const CaseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -168,109 +202,108 @@ const CaseDetailPage = () => {
       {/* Back Button */}
       <Link 
         to="/cases" 
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4 sm:mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to Case Files
+        <span className="hidden sm:inline">Back to Case Files</span>
+        <span className="sm:hidden">Back</span>
       </Link>
 
       {/* Case Header */}
-      <div className="glass-panel p-6 mb-6">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-          <div>
-            <p className="font-mono text-sm text-primary mb-2">{caseData.case_number}</p>
-            <h1 className="text-2xl font-bold text-foreground mb-2">{caseData.title}</h1>
-            <div className="flex items-center gap-3">
-              <CaseStatusBadge status={caseData.status} />
-              <CasePriorityBadge priority={caseData.priority} />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <ExportCaseReport caseId={id!} caseData={caseData} />
-            {caseData.status === 'active' && (
-              <div className="px-4 py-2 bg-warning/10 border border-warning/30 rounded-lg">
-                <p className="text-xs text-warning font-medium uppercase tracking-wider">Active Investigation</p>
+      <div className="glass-panel p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col gap-4 mb-4 sm:mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-xs sm:text-sm text-primary mb-1 sm:mb-2">{caseData.case_number}</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2 break-words">{caseData.title}</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <CaseStatusBadge status={caseData.status} />
+                <CasePriorityBadge priority={caseData.priority} />
               </div>
-            )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <ExportCaseReport caseId={id!} caseData={caseData} />
+              {caseData.status === 'active' && (
+                <div className="px-3 py-1.5 sm:px-4 sm:py-2 bg-warning/10 border border-warning/30 rounded-lg">
+                  <p className="text-[10px] sm:text-xs text-warning font-medium uppercase tracking-wider">Active</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <p className="text-muted-foreground mb-6">{caseData.description || 'No description provided.'}</p>
+        <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">{caseData.description || 'No description provided.'}</p>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-primary" />
-            <div>
-              <p className="text-xs text-muted-foreground">Lead Detective</p>
-              <p className="text-sm font-medium text-foreground">{caseData.leadDetective}</p>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="flex items-start gap-2">
+            <User className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Lead Detective</p>
+              <p className="text-xs sm:text-sm font-medium text-foreground truncate">{caseData.leadDetective}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-primary" />
-            <div>
-              <p className="text-xs text-muted-foreground">Location</p>
-              <p className="text-sm font-medium text-foreground">{caseData.location || 'Unknown'}</p>
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Location</p>
+              <p className="text-xs sm:text-sm font-medium text-foreground truncate">{caseData.location || 'Unknown'}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-primary" />
-            <div>
-              <p className="text-xs text-muted-foreground">Opened</p>
-              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.created_at), 'MMM d, yyyy')}</p>
+          <div className="flex items-start gap-2">
+            <Calendar className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Opened</p>
+              <p className="text-xs sm:text-sm font-medium text-foreground">{format(new Date(caseData.created_at), 'MMM d, yyyy')}</p>
             </div>
           </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-primary" />
-              <div>
-                <p className="text-xs text-muted-foreground">Last Updated</p>
-                <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updated_at), 'MMM d, yyyy HH:mm')}</p>
-              </div>
+          <div className="flex items-start gap-2">
+            <Clock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Updated</p>
+              <p className="text-xs sm:text-sm font-medium text-foreground">{format(new Date(caseData.updated_at), 'MMM d, HH:mm')}</p>
             </div>
           </div>
-
-          {/* CAD Incident Numbers */}
-          {caseData.cad_incident_numbers && caseData.cad_incident_numbers.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <div className="flex items-center gap-2 mb-2">
-                <Radio className="w-4 h-4 text-primary" />
-                <p className="text-xs text-muted-foreground">CAD Incident References</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {caseData.cad_incident_numbers.map((incident, idx) => (
-                  <span 
-                    key={idx} 
-                    className="inline-flex items-center px-2.5 py-1 rounded bg-primary/10 text-primary text-sm font-mono border border-primary/20"
-                  >
-                    {incident}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* CAD Incident Numbers */}
+        {caseData.cad_incident_numbers && caseData.cad_incident_numbers.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-border">
+            <div className="flex items-center gap-2 mb-2">
+              <Radio className="w-4 h-4 text-primary" />
+              <p className="text-xs text-muted-foreground">CAD Incident References</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {caseData.cad_incident_numbers.map((incident, idx) => (
+                <span 
+                  key={idx} 
+                  className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs sm:text-sm font-mono border border-primary/20"
+                >
+                  {incident}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4 sm:space-y-6">
           {/* Evidence Section */}
-          <div className="glass-panel p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Package className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">Evidence Log</h2>
-              <span className="text-sm text-muted-foreground">{caseData.evidence.length} items</span>
-              <div className="ml-auto">
-                <AddEvidenceForm caseId={id!} />
-              </div>
-            </div>
-
-{caseData.evidence.length > 0 ? (
+          <CollapsibleSection
+            icon={<Package className="w-5 h-5" />}
+            title="Evidence Log"
+            count={caseData.evidence.length}
+            action={<AddEvidenceForm caseId={id!} />}
+          >
+            {caseData.evidence.length > 0 ? (
               <div className="space-y-3">
                 {caseData.evidence.map((evidence) => (
-                  <div key={evidence.id} className="p-4 bg-muted rounded-lg border border-border">
+                  <div key={evidence.id} className="p-3 sm:p-4 bg-muted rounded-lg border border-border">
                     <div className="flex items-start justify-between mb-2">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <EvidenceTypeBadge type={evidence.evidence_type} />
-                        <p className="text-sm font-medium text-foreground mt-2">{evidence.description}</p>
+                        <p className="text-xs sm:text-sm font-medium text-foreground mt-2 break-words">{evidence.description}</p>
                       </div>
                     </div>
                     {evidence.image_url && (
@@ -282,15 +315,15 @@ const CaseDetailPage = () => {
                         <img 
                           src={evidence.image_url} 
                           alt="Evidence attachment" 
-                          className="max-h-40 rounded-lg border border-border object-contain hover:opacity-90 transition-opacity"
+                          className="max-h-32 sm:max-h-40 rounded-lg border border-border object-contain hover:opacity-90 transition-opacity"
                         />
                       </LightboxTrigger>
                     )}
-                    <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-3">
-                      <p>📍 {evidence.location}</p>
+                    <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-muted-foreground mt-3">
+                      <p className="truncate">📍 {evidence.location}</p>
                       <p>📅 {evidence.collected_date}</p>
-                      <p>👤 {evidence.collectedByName}</p>
-                      <p>🔗 Chain: {evidence.chain_of_custody?.length || 0} transfers</p>
+                      <p className="truncate">👤 {evidence.collectedByName}</p>
+                      <p>🔗 {evidence.chain_of_custody?.length || 0} transfers</p>
                     </div>
                   </div>
                 ))}
@@ -298,26 +331,25 @@ const CaseDetailPage = () => {
             ) : (
               <p className="text-muted-foreground text-sm py-4 text-center">No evidence logged for this case.</p>
             )}
-          </div>
+          </CollapsibleSection>
 
           {/* Case Notes */}
-          <div className="glass-panel p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <FileText className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">Case Notes</h2>
-            </div>
-
+          <CollapsibleSection
+            icon={<FileText className="w-5 h-5" />}
+            title="Case Notes"
+            count={caseData.notes.length}
+          >
             {caseData.notes.length > 0 ? (
               <div className="space-y-3">
                 {caseData.notes.map((note) => (
-                  <div key={note.id} className="p-4 bg-muted rounded-lg border border-border">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-medium text-foreground">{note.authorName}</p>
-                      <p className="text-xs text-muted-foreground">
+                  <div key={note.id} className="p-3 sm:p-4 bg-muted rounded-lg border border-border">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+                      <p className="text-xs sm:text-sm font-medium text-foreground">{note.authorName}</p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">
                         {format(new Date(note.created_at), 'MMM d, yyyy HH:mm')}
                       </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">{note.content}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground break-words">{note.content}</p>
                   </div>
                 ))}
               </div>
@@ -329,26 +361,25 @@ const CaseDetailPage = () => {
             <div className="mt-4 pt-4 border-t border-border">
               <AddNoteForm caseId={id!} />
             </div>
-          </div>
+          </CollapsibleSection>
 
           {/* Activity Timeline */}
-          <div className="glass-panel p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Activity className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">Activity Timeline</h2>
-            </div>
+          <CollapsibleSection
+            icon={<Activity className="w-5 h-5" />}
+            title="Activity Timeline"
+            defaultOpen={false}
+          >
             <CaseActivityTimeline caseId={id!} />
-          </div>
+          </CollapsibleSection>
         </div>
 
-        {/* Sidebar */}
-        <div className="space-y-6">
+        {/* Sidebar - becomes full width on mobile */}
+        <div className="space-y-4 sm:space-y-6">
           {/* Case Management */}
-          <div className="glass-panel p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Settings className="w-5 h-5 text-primary" />
-              <h3 className="font-semibold text-foreground">Case Management</h3>
-            </div>
+          <CollapsibleSection
+            icon={<Settings className="w-5 h-5" />}
+            title="Case Management"
+          >
             <UpdateCaseStatus 
               caseId={id!} 
               currentStatus={caseData.status} 
@@ -360,20 +391,19 @@ const CaseDetailPage = () => {
                 currentIncidents={caseData.cad_incident_numbers || []}
               />
             </div>
-          </div>
+          </CollapsibleSection>
 
           {/* Assigned Officers */}
-          <div className="glass-panel p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Users className="w-5 h-5 text-primary" />
-              <h3 className="font-semibold text-foreground">Assigned Personnel</h3>
-            </div>
+          <CollapsibleSection
+            icon={<Users className="w-5 h-5" />}
+            title="Assigned Personnel"
+          >
             <AssignOfficers 
               caseId={id!}
               currentLeadId={caseData.lead_detective_id}
               assignedUserIds={caseData.assignedUserIds}
             />
-          </div>
+          </CollapsibleSection>
 
           {/* Suspects & Victims Management */}
           <ManagePartiesForm caseId={id!} />
