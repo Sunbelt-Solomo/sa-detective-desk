@@ -133,6 +133,7 @@ const AdminPanel = () => {
   });
 
   const [badgeEdits, setBadgeEdits] = useState<Record<string, string>>({});
+  const [nameEdits, setNameEdits] = useState<Record<string, string>>({});
 
   // Mutation to update badge number
   const updateBadgeMutation = useMutation({
@@ -159,6 +160,34 @@ const AdminPanel = () => {
     const newValue = badgeEdits[profileId];
     if (newValue !== undefined && newValue !== currentBadge) {
       updateBadgeMutation.mutate({ profileId, newBadge: newValue });
+    }
+  };
+
+  // Mutation to update full name
+  const updateNameMutation = useMutation({
+    mutationFn: async ({ profileId, newName }: { profileId: string; newName: string }) => {
+      if (!newName.trim()) throw new Error('Name cannot be empty');
+      
+      const { error } = await supabase
+        .from('profiles')
+        .update({ full_name: newName.trim() })
+        .eq('id', profileId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('Name updated');
+    },
+    onError: (error) => {
+      toast.error(`Failed to update name: ${error.message}`);
+    },
+  });
+
+  const handleNameBlur = (profileId: string, currentName: string) => {
+    const newValue = nameEdits[profileId];
+    if (newValue !== undefined && newValue !== currentName) {
+      updateNameMutation.mutate({ profileId, newName: newValue });
     }
   };
 
@@ -326,7 +355,18 @@ const AdminPanel = () => {
                     {approvedUsers.map((user) => (
                       <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                         <td className="px-4 py-3">
-                          <p className="font-medium text-foreground">{user.full_name}</p>
+                          <input
+                            type="text"
+                            value={nameEdits[user.id] ?? user.full_name}
+                            onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                            onBlur={() => handleNameBlur(user.id, user.full_name)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full max-w-[180px]"
+                          />
                         </td>
                         <td className="px-4 py-3">
                           <select
