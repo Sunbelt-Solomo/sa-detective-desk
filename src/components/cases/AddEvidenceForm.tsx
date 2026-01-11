@@ -260,16 +260,29 @@ export function AddEvidenceForm({ caseId }: AddEvidenceFormProps) {
             ) : (
               <div
                 ref={dropZoneRef}
+                tabIndex={0}
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-colors"
+                onPaste={handlePaste}
+                className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary transition-colors"
               >
                 <ImageIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground mb-1">
-                  Click to upload, drag & drop, or paste an image
+                <p className="text-sm text-muted-foreground mb-2">
+                  Click here and paste (Ctrl+V), or drag & drop
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Browse Files
+                </Button>
+                <p className="text-xs text-muted-foreground mt-2">
                   PNG, JPG, GIF up to 10MB
                 </p>
               </div>
