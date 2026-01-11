@@ -4,14 +4,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
 import { Input } from '@/components/ui/input';
-import { Search, Filter, Loader2, Users, FileText } from 'lucide-react';
+import { Search, Filter, Loader2, Users, FileText, Radio } from 'lucide-react';
 import { Database } from '@/integrations/supabase/types';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 
 type CaseStatus = Database['public']['Enums']['case_status'];
 
-type SearchMode = 'case' | 'party';
+type SearchMode = 'case' | 'party' | 'cad';
 
 const statusFilters: { value: CaseStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'All Cases' },
@@ -138,8 +138,21 @@ const CasesPage = () => {
     return cases?.filter(c => caseIds.has(c.id)) || [];
   };
 
+  // CAD incident search results
+  const cadSearchResults = useMemo(() => {
+    if (!cases || searchMode !== 'cad' || !searchQuery.trim()) return [];
+    
+    const query = searchQuery.toLowerCase();
+    return cases.filter((caseData) => {
+      if (!caseData.cad_incident_numbers || caseData.cad_incident_numbers.length === 0) return false;
+      return caseData.cad_incident_numbers.some(incident => 
+        incident.toLowerCase().includes(query)
+      );
+    });
+  }, [cases, searchQuery, searchMode]);
+
   const filteredCases = useMemo(() => {
-    if (!cases || searchMode === 'party') return [];
+    if (!cases || searchMode === 'party' || searchMode === 'cad') return [];
     
     return cases.filter((caseData) => {
       const matchesSearch = 
@@ -165,14 +178,18 @@ const CasesPage = () => {
 
       {/* Search Mode Tabs */}
       <Tabs value={searchMode} onValueChange={(v) => setSearchMode(v as SearchMode)} className="mb-4">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
+        <TabsList className="grid w-full max-w-xl grid-cols-3">
           <TabsTrigger value="case" className="flex items-center gap-2">
             <FileText className="w-4 h-4" />
             Search Cases
           </TabsTrigger>
           <TabsTrigger value="party" className="flex items-center gap-2">
             <Users className="w-4 h-4" />
-            Find Suspects/Victims
+            Find Parties
+          </TabsTrigger>
+          <TabsTrigger value="cad" className="flex items-center gap-2">
+            <Radio className="w-4 h-4" />
+            CAD Incident
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -186,18 +203,20 @@ const CasesPage = () => {
               placeholder={
                 searchMode === 'case' 
                   ? "Search by case number, title, or description..." 
-                  : "Search for suspect or victim name..."
+                  : searchMode === 'party'
+                  ? "Search for suspect or victim name..."
+                  : "Search by CAD incident number..."
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 bg-muted border-border"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-muted-foreground" />
-            <div className="flex gap-1 flex-wrap">
-              {searchMode === 'case' ? (
-                statusFilters.map((filter) => (
+          {searchMode === 'case' && (
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <div className="flex gap-1 flex-wrap">
+                {statusFilters.map((filter) => (
                   <button
                     key={filter.value}
                     onClick={() => setStatusFilter(filter.value)}
@@ -209,9 +228,15 @@ const CasesPage = () => {
                   >
                     {filter.label}
                   </button>
-                ))
-              ) : (
-                partyTypeFilters.map((filter) => (
+                ))}
+              </div>
+            </div>
+          )}
+          {searchMode === 'party' && (
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <div className="flex gap-1 flex-wrap">
+                {partyTypeFilters.map((filter) => (
                   <button
                     key={filter.value}
                     onClick={() => setPartyTypeFilter(filter.value)}
@@ -223,10 +248,10 @@ const CasesPage = () => {
                   >
                     {filter.label}
                   </button>
-                ))
-              )}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -246,6 +271,29 @@ const CasesPage = () => {
         ) : (
           <div className="glass-panel p-12 text-center">
             <p className="text-muted-foreground">No cases found matching your criteria.</p>
+          </div>
+        )
+      ) : searchMode === 'cad' ? (
+        // CAD incident search results
+        !searchQuery.trim() ? (
+          <div className="glass-panel p-12 text-center">
+            <Radio className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">Enter a CAD incident number to find related cases.</p>
+          </div>
+        ) : cadSearchResults.length > 0 ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Found {cadSearchResults.length} case{cadSearchResults.length !== 1 ? 's' : ''} matching CAD incident "{searchQuery}"
+            </p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {cadSearchResults.map((caseData) => (
+                <CaseCard key={caseData.id} caseData={caseData} />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="glass-panel p-12 text-center">
+            <p className="text-muted-foreground">No cases found with CAD incident number "{searchQuery}".</p>
           </div>
         )
       ) : (
