@@ -122,6 +122,7 @@ export type Database = {
       }
       cases: {
         Row: {
+          cad_incident_numbers: string[] | null
           case_number: string
           closed_at: string | null
           created_at: string
@@ -138,6 +139,7 @@ export type Database = {
           victims: string[] | null
         }
         Insert: {
+          cad_incident_numbers?: string[] | null
           case_number: string
           closed_at?: string | null
           created_at?: string
@@ -154,6 +156,7 @@ export type Database = {
           victims?: string[] | null
         }
         Update: {
+          cad_incident_numbers?: string[] | null
           case_number?: string
           closed_at?: string | null
           created_at?: string

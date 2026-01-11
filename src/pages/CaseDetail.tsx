@@ -21,7 +21,8 @@ import {
   Clock,
   AlertTriangle,
   Loader2,
-  Settings
+  Settings,
+  Radio
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Database } from '@/integrations/supabase/types';
@@ -197,15 +198,35 @@ const CaseDetailPage = () => {
               <p className="text-sm font-medium text-foreground">{format(new Date(caseData.created_at), 'MMM d, yyyy')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-primary" />
-            <div>
-              <p className="text-xs text-muted-foreground">Last Updated</p>
-              <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updated_at), 'MMM d, yyyy HH:mm')}</p>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-primary" />
+              <div>
+                <p className="text-xs text-muted-foreground">Last Updated</p>
+                <p className="text-sm font-medium text-foreground">{format(new Date(caseData.updated_at), 'MMM d, yyyy HH:mm')}</p>
+              </div>
             </div>
           </div>
+
+          {/* CAD Incident Numbers */}
+          {caseData.cad_incident_numbers && caseData.cad_incident_numbers.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <div className="flex items-center gap-2 mb-2">
+                <Radio className="w-4 h-4 text-primary" />
+                <p className="text-xs text-muted-foreground">CAD Incident References</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {caseData.cad_incident_numbers.map((incident, idx) => (
+                  <span 
+                    key={idx} 
+                    className="inline-flex items-center px-2.5 py-1 rounded bg-primary/10 text-primary text-sm font-mono border border-primary/20"
+                  >
+                    {incident}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
