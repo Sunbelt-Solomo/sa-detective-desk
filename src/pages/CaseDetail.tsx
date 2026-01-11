@@ -9,6 +9,7 @@ import { AddNoteForm } from '@/components/cases/AddNoteForm';
 import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
 import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
+import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
 import {
   ArrowLeft, 
@@ -324,6 +325,12 @@ const CaseDetailPage = () => {
               currentStatus={caseData.status} 
               currentPriority={caseData.priority} 
             />
+            <div className="mt-4 pt-4 border-t border-border">
+              <ManageCadIncidents 
+                caseId={id!}
+                currentIncidents={caseData.cad_incident_numbers || []}
+              />
+            </div>
           </div>
 
           {/* Assigned Officers */}
