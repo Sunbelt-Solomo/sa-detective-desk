@@ -22,12 +22,14 @@ interface ChainOfCustodyProps {
 interface CustodyTransfer {
   id: string;
   from_officer_id: string | null;
-  to_officer_id: string;
+  to_officer_id: string | null;
+  from_officer_name: string | null;
+  to_officer_name: string | null;
   transfer_date: string;
   reason: string | null;
   notes: string | null;
-  from_officer_name?: string;
-  to_officer_name?: string;
+  resolved_from_name?: string;
+  resolved_to_name?: string;
 }
 
 export function ChainOfCustody({ 
@@ -52,26 +54,29 @@ export function ChainOfCustody({
         return [];
       }
 
-      // Get all unique user IDs
+      // Get all unique user IDs that are not null
       const userIds = new Set<string>();
       transferData.forEach(t => {
         if (t.from_officer_id) userIds.add(t.from_officer_id);
-        userIds.add(t.to_officer_id);
+        if (t.to_officer_id) userIds.add(t.to_officer_id);
       });
 
-      // Fetch profiles for all officers
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name')
-        .in('user_id', Array.from(userIds));
+      // Fetch profiles for system officers
+      let profileMap = new Map<string, string>();
+      if (userIds.size > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name')
+          .in('user_id', Array.from(userIds));
 
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+        profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+      }
 
-      // Map transfers with officer names
+      // Map transfers with resolved names (prefer text name, fallback to profile lookup)
       return transferData.map(t => ({
         ...t,
-        from_officer_name: t.from_officer_id ? profileMap.get(t.from_officer_id) || 'Unknown' : null,
-        to_officer_name: profileMap.get(t.to_officer_id) || 'Unknown',
+        resolved_from_name: t.from_officer_name || (t.from_officer_id ? profileMap.get(t.from_officer_id) : null) || null,
+        resolved_to_name: t.to_officer_name || (t.to_officer_id ? profileMap.get(t.to_officer_id) : null) || 'Unknown',
       })) as CustodyTransfer[];
     },
   });
@@ -133,15 +138,15 @@ export function ChainOfCustody({
                     </div>
                     
                     {/* Transfer direction */}
-                    <div className="flex items-center gap-2 text-sm mb-2">
+                    <div className="flex items-center gap-2 text-sm mb-2 flex-wrap">
                       <div className="flex items-center gap-1.5">
                         <User className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-foreground">{transfer.from_officer_name || collectedByName}</span>
+                        <span className="text-foreground">{transfer.resolved_from_name || collectedByName}</span>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-primary" />
+                      <ArrowRight className="w-4 h-4 text-primary flex-shrink-0" />
                       <div className="flex items-center gap-1.5">
                         <User className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-medium text-foreground">{transfer.to_officer_name}</span>
+                        <span className="font-medium text-foreground">{transfer.resolved_to_name}</span>
                       </div>
                     </div>
 

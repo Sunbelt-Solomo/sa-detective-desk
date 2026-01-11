@@ -1,19 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { logCaseActivity } from '@/lib/activityLogger';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +19,7 @@ import { toast } from 'sonner';
 import { ArrowRightLeft, Loader2 } from 'lucide-react';
 
 const transferSchema = z.object({
-  to_officer_id: z.string().uuid('Please select an officer'),
+  to_officer_name: z.string().trim().min(1, 'Receiving officer name is required').max(200),
   reason: z.string().trim().min(1, 'Reason is required').max(500),
   notes: z.string().max(1000).optional(),
 });
@@ -34,6 +28,7 @@ interface EvidenceTransferFormProps {
   evidenceId: string;
   caseId: string;
   currentCustodianId?: string | null;
+  currentCustodianName?: string | null;
   evidenceDescription: string;
 }
 
@@ -41,10 +36,11 @@ export function EvidenceTransferForm({
   evidenceId, 
   caseId, 
   currentCustodianId,
+  currentCustodianName,
   evidenceDescription 
 }: EvidenceTransferFormProps) {
   const [open, setOpen] = useState(false);
-  const [toOfficerId, setToOfficerId] = useState('');
+  const [toOfficerName, setToOfficerName] = useState('');
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -52,27 +48,12 @@ export function EvidenceTransferForm({
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch all officers for the dropdown
-  const { data: officers = [] } = useQuery({
-    queryKey: ['all-officers'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, full_name, badge_number, rank')
-        .order('full_name');
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: open,
-  });
-
   const transferMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error('Not authenticated');
 
       const result = transferSchema.safeParse({ 
-        to_officer_id: toOfficerId, 
+        to_officer_name: toOfficerName, 
         reason, 
         notes: notes || undefined 
       });
@@ -92,33 +73,34 @@ export function EvidenceTransferForm({
         .insert({
           evidence_id: evidenceId,
           from_officer_id: currentCustodianId || user.id,
-          to_officer_id: result.data.to_officer_id,
+          from_officer_name: currentCustodianName || null,
+          to_officer_name: result.data.to_officer_name,
           reason: result.data.reason,
           notes: result.data.notes || null,
         });
 
       if (transferError) throw transferError;
 
-      // Update the current custodian on the evidence
+      // Update the current custodian name on the evidence (clear the ID since it's external)
       const { error: updateError } = await supabase
         .from('evidence')
-        .update({ current_custodian_id: result.data.to_officer_id })
+        .update({ 
+          current_custodian_id: null,
+          current_custodian_name: result.data.to_officer_name 
+        })
         .eq('id', evidenceId);
 
       if (updateError) throw updateError;
-
-      // Get the receiving officer's name for the activity log
-      const receivingOfficer = officers.find(o => o.user_id === result.data.to_officer_id);
 
       // Log activity
       await logCaseActivity({
         caseId,
         userId: user.id,
-        activityType: 'evidence_added', // Using existing type
-        description: `Transferred evidence "${evidenceDescription.substring(0, 30)}..." to ${receivingOfficer?.full_name || 'Unknown'}`,
+        activityType: 'evidence_added',
+        description: `Transferred evidence "${evidenceDescription.substring(0, 30)}..." to ${result.data.to_officer_name}`,
         metadata: {
           evidence_id: evidenceId,
-          transfer_to: result.data.to_officer_id,
+          transfer_to_name: result.data.to_officer_name,
           reason: result.data.reason,
         },
       });
@@ -127,7 +109,7 @@ export function EvidenceTransferForm({
       toast.success('Evidence transferred successfully');
       queryClient.invalidateQueries({ queryKey: ['case', caseId] });
       queryClient.invalidateQueries({ queryKey: ['evidence-custody', evidenceId] });
-      setToOfficerId('');
+      setToOfficerName('');
       setReason('');
       setNotes('');
       setErrors({});
@@ -139,11 +121,6 @@ export function EvidenceTransferForm({
       }
     },
   });
-
-  // Filter out current custodian from the list
-  const availableOfficers = officers.filter(
-    o => o.user_id !== currentCustodianId && o.user_id !== user?.id
-  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -170,20 +147,15 @@ export function EvidenceTransferForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="to-officer">Transfer To *</Label>
-            <Select value={toOfficerId} onValueChange={setToOfficerId}>
-              <SelectTrigger className={errors.to_officer_id ? 'border-destructive' : ''}>
-                <SelectValue placeholder="Select receiving officer" />
-              </SelectTrigger>
-              <SelectContent>
-                {availableOfficers.map((officer) => (
-                  <SelectItem key={officer.user_id} value={officer.user_id}>
-                    {officer.full_name} ({officer.badge_number})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.to_officer_id && <p className="text-sm text-destructive">{errors.to_officer_id}</p>}
+            <Label htmlFor="to-officer-name">Transfer To *</Label>
+            <Input
+              id="to-officer-name"
+              placeholder="Enter receiving officer/person name"
+              value={toOfficerName}
+              onChange={(e) => setToOfficerName(e.target.value)}
+              className={errors.to_officer_name ? 'border-destructive' : ''}
+            />
+            {errors.to_officer_name && <p className="text-sm text-destructive">{errors.to_officer_name}</p>}
           </div>
 
           <div className="space-y-2">
