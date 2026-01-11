@@ -234,30 +234,30 @@ const AdminPanel = () => {
   return (
     <MainLayout>
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Shield className="w-6 h-6 text-primary" />
-          <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+      <div className="mb-6 sm:mb-8">
+        <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
+          <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Admin Panel</h1>
         </div>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Manage user access and role assignments
         </p>
       </div>
 
       {isLoading ? (
-        <div className="glass-panel p-12 flex items-center justify-center">
+        <div className="glass-panel p-8 sm:p-12 flex items-center justify-center">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6 sm:space-y-8">
           {/* Pending Approvals */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <AlertTriangle className="w-5 h-5 text-warning" />
-              <h2 className="text-lg font-semibold text-foreground">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-warning" />
+              <h2 className="text-base sm:text-lg font-semibold text-foreground">
                 Pending Approvals
               </h2>
-              <span className="ml-2 px-2 py-0.5 rounded-full bg-warning/20 text-warning text-xs font-medium">
+              <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-warning/20 text-warning text-xs font-medium">
                 {pendingUsers.length}
               </span>
             </div>
@@ -265,33 +265,31 @@ const AdminPanel = () => {
             {pendingUsers.length > 0 ? (
               <div className="space-y-3">
                 {pendingUsers.map((user) => (
-                  <div key={user.id} className="glass-panel p-4">
-                    <div className="flex flex-col md:flex-row md:items-center gap-4">
+                  <div key={user.id} className="glass-panel p-3 sm:p-4">
+                    <div className="flex flex-col gap-3 sm:gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <Users className="w-4 h-4 text-primary" />
-                          <p className="font-medium text-foreground">{user.full_name}</p>
+                          <Users className="w-4 h-4 text-primary flex-shrink-0" />
+                          <p className="font-medium text-foreground text-sm sm:text-base truncate">{user.full_name}</p>
                         </div>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-xs sm:text-sm text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
                           <span>{user.rank}</span>
-                          <span className="mx-2">•</span>
+                          <span className="hidden sm:inline">•</span>
                           <span className="font-mono">{user.badge_number}</span>
-                          <span className="mx-2">•</span>
-                          <span>{user.department}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
                           Registered: {new Date(user.created_at).toLocaleDateString()}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
                         <select
                           value={selectedRoles[user.user_id] || 'officer'}
                           onChange={(e) => setSelectedRoles(prev => ({
                             ...prev,
                             [user.user_id]: e.target.value as AppRole
                           }))}
-                          className="h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+                          className="h-11 sm:h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm flex-1 sm:flex-none"
                         >
                           {roleOptions.map(option => (
                             <option key={option.value} value={option.value}>
@@ -303,7 +301,7 @@ const AdminPanel = () => {
                         <Button
                           onClick={() => handleApprove(user.user_id)}
                           disabled={assignRoleMutation.isPending}
-                          className="bg-success text-success-foreground hover:bg-success/90"
+                          className="bg-success text-success-foreground hover:bg-success/90 h-11 sm:h-9"
                         >
                           {assignRoleMutation.isPending ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -320,55 +318,167 @@ const AdminPanel = () => {
                 ))}
               </div>
             ) : (
-              <div className="glass-panel p-8 text-center">
-                <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-2" />
-                <p className="text-muted-foreground">No pending approvals</p>
+              <div className="glass-panel p-6 sm:p-8 text-center">
+                <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-success mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">No pending approvals</p>
               </div>
             )}
           </div>
 
           {/* Approved Users */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <UserCheck className="w-5 h-5 text-success" />
-              <h2 className="text-lg font-semibold text-foreground">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-success" />
+              <h2 className="text-base sm:text-lg font-semibold text-foreground">
                 Active Personnel
               </h2>
-              <span className="ml-2 px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-medium">
+              <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-medium">
                 {approvedUsers.length}
               </span>
             </div>
 
             {approvedUsers.length > 0 ? (
-              <div className="glass-panel overflow-hidden">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Name</th>
-                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Rank</th>
-                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Badge</th>
-                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Role</th>
-                      <th className="text-right px-4 py-3 text-sm font-medium text-muted-foreground">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {approvedUsers.map((user) => (
-                      <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                        <td className="px-4 py-3">
+              <>
+                {/* Desktop Table - hidden on mobile */}
+                <div className="glass-panel overflow-hidden hidden md:block">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Name</th>
+                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Rank</th>
+                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Badge</th>
+                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Role</th>
+                        <th className="text-right px-4 py-3 text-sm font-medium text-muted-foreground">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {approvedUsers.map((user) => (
+                        <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                          <td className="px-4 py-3">
+                            <input
+                              type="text"
+                              value={nameEdits[user.id] ?? user.full_name}
+                              onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                              onBlur={() => handleNameBlur(user.id, user.full_name)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.currentTarget.blur();
+                                }
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full max-w-[180px]"
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={user.rank}
+                              onChange={(e) => {
+                                updateRankMutation.mutate({ 
+                                  odlProfileId: user.id, 
+                                  newRank: e.target.value 
+                                });
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
+                            >
+                              {rankOptions.map(rank => (
+                                <option key={rank} value={rank}>
+                                  {rank}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="text"
+                              value={badgeEdits[user.id] ?? user.badge_number}
+                              onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                              onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.currentTarget.blur();
+                                }
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-24"
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              user.role === 'admin' 
+                                ? 'bg-primary/20 text-primary' 
+                                : user.role === 'lead_detective'
+                                ? 'bg-warning/20 text-warning'
+                                : user.role === 'detective'
+                                ? 'bg-info/20 text-info'
+                                : 'bg-muted text-muted-foreground'
+                            }`}>
+                              {user.role?.replace('_', ' ')}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <select
+                                value={user.role || 'officer'}
+                                onChange={(e) => {
+                                  updateRoleMutation.mutate({ 
+                                    userId: user.user_id, 
+                                    newRole: e.target.value as AppRole 
+                                  });
+                                }}
+                                className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
+                              >
+                                {roleOptions.map(option => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              >
+                                Revoke
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Card View - visible only on mobile */}
+                <div className="md:hidden space-y-3">
+                  {approvedUsers.map((user) => (
+                    <div key={user.id} className="glass-panel p-3">
+                      {/* User Header */}
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div className="min-w-0 flex-1">
                           <input
                             type="text"
                             value={nameEdits[user.id] ?? user.full_name}
                             onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
                             onBlur={() => handleNameBlur(user.id, user.full_name)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.currentTarget.blur();
-                              }
-                            }}
-                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full max-w-[180px]"
+                            className="h-9 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full"
                           />
-                        </td>
-                        <td className="px-4 py-3">
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium flex-shrink-0 ${
+                          user.role === 'admin' 
+                            ? 'bg-primary/20 text-primary' 
+                            : user.role === 'lead_detective'
+                            ? 'bg-warning/20 text-warning'
+                            : user.role === 'detective'
+                            ? 'bg-info/20 text-info'
+                            : 'bg-muted text-muted-foreground'
+                        }`}>
+                          {user.role?.replace('_', ' ')}
+                        </span>
+                      </div>
+
+                      {/* Rank & Badge */}
+                      <div className="grid grid-cols-2 gap-2 mb-3">
+                        <div>
+                          <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Rank</label>
                           <select
                             value={user.rank}
                             onChange={(e) => {
@@ -377,7 +487,7 @@ const AdminPanel = () => {
                                 newRank: e.target.value 
                               });
                             }}
-                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
+                            className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full"
                           >
                             {rankOptions.map(rank => (
                               <option key={rank} value={rank}>
@@ -385,70 +495,53 @@ const AdminPanel = () => {
                               </option>
                             ))}
                           </select>
-                        </td>
-                        <td className="px-4 py-3">
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Badge</label>
                           <input
                             type="text"
                             value={badgeEdits[user.id] ?? user.badge_number}
                             onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
                             onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.currentTarget.blur();
-                              }
-                            }}
-                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-24"
+                            className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-full"
                           />
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                            user.role === 'admin' 
-                              ? 'bg-primary/20 text-primary' 
-                              : user.role === 'lead_detective'
-                              ? 'bg-warning/20 text-warning'
-                              : user.role === 'detective'
-                              ? 'bg-info/20 text-info'
-                              : 'bg-muted text-muted-foreground'
-                          }`}>
-                            {user.role?.replace('_', ' ')}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <select
-                              value={user.role || 'officer'}
-                              onChange={(e) => {
-                                updateRoleMutation.mutate({ 
-                                  userId: user.user_id, 
-                                  newRole: e.target.value as AppRole 
-                                });
-                              }}
-                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
-                            >
-                              {roleOptions.map(option => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </select>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            >
-                              Revoke
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex gap-2 pt-2 border-t border-border">
+                        <select
+                          value={user.role || 'officer'}
+                          onChange={(e) => {
+                            updateRoleMutation.mutate({ 
+                              userId: user.user_id, 
+                              newRole: e.target.value as AppRole 
+                            });
+                          }}
+                          className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs flex-1"
+                        >
+                          {roleOptions.map(option => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-10 px-3"
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : (
-              <div className="glass-panel p-8 text-center">
-                <p className="text-muted-foreground">No approved users yet</p>
+              <div className="glass-panel p-6 sm:p-8 text-center">
+                <p className="text-sm text-muted-foreground">No approved users yet</p>
               </div>
             )}
           </div>
