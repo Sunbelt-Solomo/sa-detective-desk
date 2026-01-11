@@ -267,24 +267,33 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          discord_id: string | null
+          discord_username: string | null
           id: string
           name: string
+          ooc_notes: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by: string
           description?: string | null
+          discord_id?: string | null
+          discord_username?: string | null
           id?: string
           name: string
+          ooc_notes?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string
           description?: string | null
+          discord_id?: string | null
+          discord_username?: string | null
           id?: string
           name?: string
+          ooc_notes?: string | null
           updated_at?: string
         }
         Relationships: []

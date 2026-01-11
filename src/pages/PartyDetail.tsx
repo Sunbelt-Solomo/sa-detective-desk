@@ -1,14 +1,26 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, User, Calendar, Loader2, AlertTriangle, FileText } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
+import { ArrowLeft, User, Calendar, Loader2, AlertTriangle, FileText, MessageCircle, Save } from 'lucide-react';
 import { format } from 'date-fns';
 
 const PartyDetailPage = () => {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
+  
+  const [discordUsername, setDiscordUsername] = useState('');
+  const [discordId, setDiscordId] = useState('');
+  const [oocNotes, setOocNotes] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
 
   const { data: partyData, isLoading } = useQuery({
     queryKey: ['party', id],
@@ -98,6 +110,39 @@ const PartyDetailPage = () => {
     enabled: !!id,
   });
 
+  // Initialize form state when data loads
+  const initializeForm = () => {
+    if (partyData) {
+      setDiscordUsername(partyData.discord_username || '');
+      setDiscordId(partyData.discord_id || '');
+      setOocNotes(partyData.ooc_notes || '');
+    }
+  };
+
+  // Update OOC info mutation
+  const updateOocMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('parties')
+        .update({
+          discord_username: discordUsername.trim() || null,
+          discord_id: discordId.trim() || null,
+          ooc_notes: oocNotes.trim() || null,
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['party', id] });
+      toast.success('OOC information updated');
+      setIsEditing(false);
+    },
+    onError: (error) => {
+      toast.error('Failed to update', { description: error.message });
+    },
+  });
+
   if (isLoading) {
     return (
       <MainLayout>
@@ -168,6 +213,111 @@ const PartyDetailPage = () => {
           <Calendar className="w-4 h-4" />
           <span>Added on {format(new Date(partyData.created_at), 'MMM d, yyyy')}</span>
         </div>
+      </div>
+
+      {/* OOC Information */}
+      <div className="glass-panel p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <MessageCircle className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-semibold text-foreground">OOC Contact Information</h2>
+          </div>
+          {!isEditing ? (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                initializeForm();
+                setIsEditing(true);
+              }}
+            >
+              Edit
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setIsEditing(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                size="sm" 
+                onClick={() => updateOocMutation.mutate()}
+                disabled={updateOocMutation.isPending}
+              >
+                {updateOocMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                Save
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {isEditing ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="discord-username">Discord Username</Label>
+                <Input
+                  id="discord-username"
+                  placeholder="e.g. username#1234"
+                  value={discordUsername}
+                  onChange={(e) => setDiscordUsername(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="discord-id">Discord ID</Label>
+                <Input
+                  id="discord-id"
+                  placeholder="e.g. 123456789012345678"
+                  value={discordId}
+                  onChange={(e) => setDiscordId(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ooc-notes">Notes</Label>
+              <Textarea
+                id="ooc-notes"
+                placeholder="Availability, timezone, how to reach them..."
+                value={oocNotes}
+                onChange={(e) => setOocNotes(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Discord Username</p>
+                <p className="text-sm text-foreground font-medium">
+                  {partyData.discord_username || <span className="text-muted-foreground italic">Not set</span>}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Discord ID</p>
+                <p className="text-sm text-foreground font-mono">
+                  {partyData.discord_id || <span className="text-muted-foreground italic font-sans">Not set</span>}
+                </p>
+              </div>
+            </div>
+            {partyData.ooc_notes && (
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Notes</p>
+                <p className="text-sm text-foreground whitespace-pre-wrap">{partyData.ooc_notes}</p>
+              </div>
+            )}
+            {!partyData.discord_username && !partyData.discord_id && !partyData.ooc_notes && (
+              <p className="text-sm text-muted-foreground italic">No OOC contact information added yet.</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Cases as Suspect */}
