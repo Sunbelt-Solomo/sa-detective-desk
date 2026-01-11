@@ -122,17 +122,18 @@ export function AssignOfficers({ caseId, currentLeadId, assignedUserIds }: Assig
       <div className="space-y-2">
         <label className="text-sm font-medium text-foreground">Lead Detective</label>
         <Select 
-          value={selectedLead} 
+          value={selectedLead || '__none__'} 
           onValueChange={(v) => {
-            setSelectedLead(v);
-            updateLeadMutation.mutate(v || null);
+            const newLead = v === '__none__' ? null : v;
+            setSelectedLead(newLead || '');
+            updateLeadMutation.mutate(newLead);
           }}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select lead detective..." />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Unassigned</SelectItem>
+            <SelectItem value="__none__">Unassigned</SelectItem>
             {officers?.map((officer) => (
               <SelectItem key={officer.user_id} value={officer.user_id}>
                 {officer.full_name} ({officer.rank})
