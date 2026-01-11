@@ -9,6 +9,7 @@ interface EvidenceItem {
   location: string;
   collected_date: string;
   collectedByName: string;
+  image_url?: string | null;
 }
 
 interface NoteItem {
@@ -47,14 +48,31 @@ interface GenerateReportParams {
   activities: ActivityItem[];
 }
 
-export function generateCaseReport({ caseData, activities }: GenerateReportParams): void {
+// Helper to load image as base64
+async function loadImageAsBase64(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function generateCaseReport({ caseData, activities }: GenerateReportParams): Promise<void> {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   let yPos = 20;
 
   // Helper function to add new page if needed
   const checkPageBreak = (requiredSpace: number) => {
-    if (yPos + requiredSpace > doc.internal.pageSize.getHeight() - 20) {
+    if (yPos + requiredSpace > pageHeight - 20) {
       doc.addPage();
       yPos = 20;
     }
@@ -147,35 +165,7 @@ export function generateCaseReport({ caseData, activities }: GenerateReportParam
     yPos += descLines.length * 5 + 10;
   }
 
-  // Evidence Section
-  if (caseData.evidence.length > 0) {
-    checkPageBreak(40);
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text(`Evidence Log (${caseData.evidence.length} items)`, 14, yPos);
-    yPos += 6;
-    doc.line(14, yPos, pageWidth - 14, yPos);
-    yPos += 4;
-
-    autoTable(doc, {
-      startY: yPos,
-      head: [['Type', 'Description', 'Location', 'Collected By', 'Date']],
-      body: caseData.evidence.map(e => [
-        e.evidence_type.toUpperCase(),
-        e.description.length > 40 ? e.description.substring(0, 40) + '...' : e.description,
-        e.location.length > 20 ? e.location.substring(0, 20) + '...' : e.location,
-        e.collectedByName,
-        e.collected_date,
-      ]),
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [60, 60, 60] },
-      margin: { left: 14, right: 14 },
-    });
-
-    yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
-  }
-
-  // Notes Section
+  // Notes Section (moved before evidence)
   if (caseData.notes.length > 0) {
     checkPageBreak(40);
     doc.setFontSize(12);
@@ -191,20 +181,20 @@ export function generateCaseReport({ caseData, activities }: GenerateReportParam
       body: caseData.notes.map(n => [
         format(new Date(n.created_at), 'MMM d, yyyy HH:mm'),
         n.authorName,
-        n.content.length > 80 ? n.content.substring(0, 80) + '...' : n.content,
+        n.content,
       ]),
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [60, 60, 60] },
       margin: { left: 14, right: 14 },
       columnStyles: {
-        2: { cellWidth: 90 },
+        2: { cellWidth: 100 },
       },
     });
 
     yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   }
 
-  // Activity Timeline Section
+  // Activity Timeline Section (moved before evidence)
   if (activities.length > 0) {
     checkPageBreak(40);
     doc.setFontSize(12);
@@ -233,6 +223,86 @@ export function generateCaseReport({ caseData, activities }: GenerateReportParam
     yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   }
 
+  // Evidence Section (last, with full details and images)
+  if (caseData.evidence.length > 0) {
+    checkPageBreak(40);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Evidence Log (${caseData.evidence.length} items)`, 14, yPos);
+    yPos += 6;
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    yPos += 8;
+
+    for (let i = 0; i < caseData.evidence.length; i++) {
+      const evidence = caseData.evidence[i];
+      
+      // Calculate space needed for this evidence item
+      const descLines = doc.splitTextToSize(evidence.description, pageWidth - 28);
+      const textHeight = 40 + (descLines.length * 5);
+      const imageHeight = evidence.image_url ? 80 : 0;
+      const totalHeight = textHeight + imageHeight;
+      
+      checkPageBreak(totalHeight);
+
+      // Evidence header with type badge
+      doc.setFillColor(240, 240, 240);
+      doc.roundedRect(14, yPos - 4, pageWidth - 28, 20, 2, 2, 'F');
+      
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(0);
+      doc.text(`Evidence #${i + 1}: ${evidence.evidence_type.toUpperCase()}`, 18, yPos + 4);
+      
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(80);
+      doc.text(`Collected: ${evidence.collected_date} | Location: ${evidence.location}`, 18, yPos + 11);
+      yPos += 20;
+
+      // Collected by
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text(`Collected by: ${evidence.collectedByName}`, 14, yPos);
+      yPos += 8;
+
+      // Full description
+      doc.setFontSize(10);
+      doc.setTextColor(0);
+      doc.setFont('helvetica', 'normal');
+      doc.text(descLines, 14, yPos);
+      yPos += descLines.length * 5 + 6;
+
+      // Image (if available)
+      if (evidence.image_url) {
+        const imageData = await loadImageAsBase64(evidence.image_url);
+        if (imageData) {
+          checkPageBreak(75);
+          try {
+            // Add border around image area
+            doc.setDrawColor(200);
+            doc.setLineWidth(0.5);
+            doc.roundedRect(14, yPos, 70, 65, 2, 2, 'S');
+            
+            // Add image
+            doc.addImage(imageData, 'JPEG', 15, yPos + 1, 68, 63);
+            
+            doc.setFontSize(8);
+            doc.setTextColor(120);
+            doc.text('Evidence Photo', 14, yPos + 70);
+            yPos += 78;
+          } catch (imgError) {
+            doc.setFontSize(8);
+            doc.setTextColor(120);
+            doc.text('[Image could not be loaded]', 14, yPos);
+            yPos += 8;
+          }
+        }
+      }
+
+      yPos += 8;
+    }
+  }
+
   // Footer on each page
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
@@ -242,7 +312,7 @@ export function generateCaseReport({ caseData, activities }: GenerateReportParam
     doc.text(
       `Generated on ${format(new Date(), 'MMMM d, yyyy HH:mm')} | Page ${i} of ${pageCount}`,
       pageWidth / 2,
-      doc.internal.pageSize.getHeight() - 10,
+      pageHeight - 10,
       { align: 'center' }
     );
   }
