@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseStatusBadge } from '@/components/cases/CaseStatusBadge';
 import { CasePriorityBadge } from '@/components/cases/CasePriorityBadge';
+import { AddEvidenceForm } from '@/components/cases/AddEvidenceForm';
+import { AddNoteForm } from '@/components/cases/AddNoteForm';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -207,7 +209,10 @@ const CaseDetailPage = () => {
             <div className="flex items-center gap-2 mb-4">
               <Package className="w-5 h-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">Evidence Log</h2>
-              <span className="ml-auto text-sm text-muted-foreground">{caseData.evidence.length} items</span>
+              <span className="text-sm text-muted-foreground">{caseData.evidence.length} items</span>
+              <div className="ml-auto">
+                <AddEvidenceForm caseId={id!} />
+              </div>
             </div>
 
             {caseData.evidence.length > 0 ? (
@@ -258,6 +263,11 @@ const CaseDetailPage = () => {
             ) : (
               <p className="text-muted-foreground text-sm py-4 text-center">No notes added to this case.</p>
             )}
+
+            {/* Add Note Form */}
+            <div className="mt-4 pt-4 border-t border-border">
+              <AddNoteForm caseId={id!} />
+            </div>
           </div>
         </div>
 
