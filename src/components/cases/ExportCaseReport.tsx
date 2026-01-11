@@ -27,6 +27,7 @@ interface ExportCaseReportProps {
       location: string;
       collected_date: string;
       collectedByName: string;
+      image_url?: string | null;
     }>;
     notes: Array<{
       id: string;
@@ -79,7 +80,7 @@ export function ExportCaseReport({ caseId, caseData }: ExportCaseReportProps) {
       // Refetch activities to get the latest
       const { data: latestActivities } = await refetchActivities();
       
-      generateCaseReport({
+      await generateCaseReport({
         caseData,
         activities: latestActivities || [],
       });
