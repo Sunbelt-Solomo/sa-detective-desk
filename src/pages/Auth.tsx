@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,8 @@ import saspBadge from '@/assets/sasp-badge.png';
 import { toast } from 'sonner';
 
 const Auth = () => {
-  const { user, loading, signIn, signUp } = useAuth();
+  const navigate = useNavigate();
+  const { user, loading, isAuthorized, isPending, signIn, signUp } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,17 +19,18 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
+  // Handle navigation based on auth state
+  useEffect(() => {
+    if (loading) return;
+    
+    if (user) {
+      if (isAuthorized) {
+        navigate('/', { replace: true });
+      } else if (isPending) {
+        navigate('/pending', { replace: true });
+      }
+    }
+  }, [user, loading, isAuthorized, isPending, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,13 +54,31 @@ const Auth = () => {
         if (error) {
           toast.error(error.message);
         } else {
-          toast.success('Account created. Welcome to the Detective Bureau.');
+          toast.success('Account created. Please wait for admin approval.');
         }
       }
     } finally {
       setSubmitting(false);
     }
   };
+
+  // Show loader while checking auth state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // If already logged in, show loader while navigating
+  if (user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -177,7 +197,7 @@ const Auth = () => {
               <Button
                 type="submit"
                 className="w-full bg-primary text-primary-foreground hover:opacity-90"
-                disabled={submitting}
+                disabled={submitting || loading}
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />

@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
@@ -34,87 +34,101 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [userDataLoading, setUserDataLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const fetchUserData = useCallback(async (userId: string) => {
+    const [profileResult, roleResult] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle(),
+      supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .limit(1)
+        .maybeSingle()
+    ]);
+
+    return {
+      profile: profileResult.data,
+      role: roleResult.data?.role ?? null
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
-    const fetchUserData = async (userId: string) => {
-      setUserDataLoading(true);
-      try {
-        // Fetch profile and role in parallel
-        const [profileResult, roleResult] = await Promise.all([
-          supabase
-            .from('profiles')
-            .select('*')
-            .eq('user_id', userId)
-            .maybeSingle(),
-          supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', userId)
-            .limit(1)
-            .maybeSingle()
-        ]);
-
-        if (mounted) {
-          setProfile(profileResult.data);
-          setRole(roleResult.data?.role ?? null);
-        }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
-      } finally {
-        if (mounted) setUserDataLoading(false);
-      }
-    };
-
-    const initialize = async () => {
-      try {
-        const { data: { session: initialSession } } = await supabase.auth.getSession();
-        
-        if (!mounted) return;
-        
-        setSession(initialSession);
-        setUser(initialSession?.user ?? null);
-        
-        if (initialSession?.user) {
-          await fetchUserData(initialSession.user.id);
-        }
-      } catch (error) {
-        console.error('Auth initialization error:', error);
-      } finally {
-        if (mounted) setInitialLoading(false);
-      }
-    };
-
-    initialize();
-
-    // Listen for auth changes
+    // Set up auth state listener FIRST (before checking session)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
         if (!mounted) return;
         
-        setSession(currentSession);
-        setUser(currentSession?.user ?? null);
-        
-        if (currentSession?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
-          await fetchUserData(currentSession.user.id);
-        } else if (event === 'SIGNED_OUT') {
+        if (event === 'SIGNED_OUT') {
+          setSession(null);
+          setUser(null);
           setProfile(null);
           setRole(null);
+          setLoading(false);
+          return;
+        }
+
+        if (currentSession?.user) {
+          setSession(currentSession);
+          setUser(currentSession.user);
+          
+          // Use setTimeout to avoid Supabase deadlock issues
+          setTimeout(async () => {
+            if (!mounted) return;
+            const userData = await fetchUserData(currentSession.user.id);
+            if (mounted) {
+              setProfile(userData.profile);
+              setRole(userData.role);
+              setLoading(false);
+            }
+          }, 0);
+        } else {
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setRole(null);
+          setLoading(false);
         }
       }
     );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
+      if (!mounted) return;
+      
+      if (existingSession?.user) {
+        setSession(existingSession);
+        setUser(existingSession.user);
+        
+        const userData = await fetchUserData(existingSession.user.id);
+        if (mounted) {
+          setProfile(userData.profile);
+          setRole(userData.role);
+        }
+      }
+      
+      if (mounted) setLoading(false);
+    });
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchUserData]);
 
   const signIn = async (email: string, password: string) => {
+    setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setLoading(false);
+    }
+    // If successful, onAuthStateChange will handle the rest
     return { error };
   };
 
@@ -134,18 +148,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    setLoading(true);
     await supabase.auth.signOut();
-    setProfile(null);
-    setRole(null);
+    // onAuthStateChange will handle clearing state
   };
 
-  // Combined loading state - true during initial load OR when fetching user data after login
-  const loading = initialLoading || userDataLoading;
-  
   // User is authorized if they have any role assigned
   const isAuthorized = role !== null;
-  // User is pending if logged in with profile but no role (and we're done loading)
-  const isPending = !loading && user !== null && profile !== null && role === null;
+  // User is pending if logged in with profile but no role
+  const isPending = user !== null && profile !== null && role === null;
 
   return (
     <AuthContext.Provider value={{ 

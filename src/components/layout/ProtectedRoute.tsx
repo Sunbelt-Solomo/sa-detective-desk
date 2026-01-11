@@ -34,6 +34,11 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <>{children}</>;
   }
 
-  // Fallback - redirect to auth (shouldn't happen normally)
-  return <Navigate to="/auth" replace />;
+  // User exists but no profile/role data yet - show loading
+  // This handles the edge case during initial data fetch
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    </div>
+  );
 }
