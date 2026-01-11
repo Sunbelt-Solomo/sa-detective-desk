@@ -180,94 +180,95 @@ export default function NewCase() {
   return (
     <MainLayout>
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => navigate('/cases')}
-          className="mb-4 -ml-2"
+          className="mb-3 sm:mb-4 -ml-2 h-10 px-3"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Cases
+          <span className="hidden sm:inline">Back to Cases</span>
+          <span className="sm:hidden">Back</span>
         </Button>
         
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
             <FolderOpen className="w-5 h-5 text-primary" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">File New Case</h1>
-            <p className="text-muted-foreground">Create a new investigation case file</p>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground">File New Case</h1>
+            <p className="text-sm text-muted-foreground hidden sm:block">Create a new investigation case file</p>
           </div>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 max-w-2xl">
         {/* Title */}
-        <div className="glass-panel p-5 space-y-4">
-          <h2 className="font-semibold text-foreground">Case Information</h2>
+        <div className="glass-panel p-4 sm:p-5 space-y-4 sm:space-y-5">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base">Case Information</h2>
           
           <div className="space-y-2">
-            <Label htmlFor="title">Case Title *</Label>
+            <Label htmlFor="title" className="text-sm">Case Title *</Label>
             <Input
               id="title"
               placeholder="Enter case title..."
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className={errors.title ? 'border-destructive' : ''}
+              className={`h-11 sm:h-10 text-base sm:text-sm ${errors.title ? 'border-destructive' : ''}`}
             />
-            {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
+            {errors.title && <p className="text-xs sm:text-sm text-destructive">{errors.title}</p>}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description" className="text-sm">Description</Label>
             <Textarea
               id="description"
               placeholder="Enter case description, initial findings, or notes..."
-              rows={5}
+              rows={4}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className={errors.description ? 'border-destructive' : ''}
+              className={`text-base sm:text-sm min-h-[120px] ${errors.description ? 'border-destructive' : ''}`}
             />
-            {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
+            {errors.description && <p className="text-xs sm:text-sm text-destructive">{errors.description}</p>}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5">
             <div className="space-y-2">
-              <Label htmlFor="priority">Priority Level</Label>
+              <Label htmlFor="priority" className="text-sm">Priority Level</Label>
               <Select
                 value={formData.priority}
                 onValueChange={(value: CasePriority) => setFormData({ ...formData, priority: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 sm:h-10 text-base sm:text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
+                  <SelectItem value="low" className="py-3 sm:py-2">Low</SelectItem>
+                  <SelectItem value="medium" className="py-3 sm:py-2">Medium</SelectItem>
+                  <SelectItem value="high" className="py-3 sm:py-2">High</SelectItem>
+                  <SelectItem value="critical" className="py-3 sm:py-2">Critical</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location">Location</Label>
+              <Label htmlFor="location" className="text-sm">Location</Label>
               <Input
                 id="location"
                 placeholder="Crime scene location..."
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className={errors.location ? 'border-destructive' : ''}
+                className={`h-11 sm:h-10 text-base sm:text-sm ${errors.location ? 'border-destructive' : ''}`}
               />
-              {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
+              {errors.location && <p className="text-xs sm:text-sm text-destructive">{errors.location}</p>}
             </div>
           </div>
 
           {/* Lead Detective */}
           <div className="space-y-2">
-            <Label htmlFor="lead_detective" className="flex items-center gap-2">
+            <Label htmlFor="lead_detective" className="flex items-center gap-2 text-sm">
               <User className="w-4 h-4" />
               Lead Detective
             </Label>
@@ -279,20 +280,20 @@ export default function NewCase() {
                   lead_detective_id: value === '__none__' ? null : value 
                 })}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 sm:h-10 text-base sm:text-sm">
                   <SelectValue placeholder="Select lead detective..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Unassigned</SelectItem>
+                  <SelectItem value="__none__" className="py-3 sm:py-2">Unassigned</SelectItem>
                   {officers?.map((officer) => (
-                    <SelectItem key={officer.user_id} value={officer.user_id}>
+                    <SelectItem key={officer.user_id} value={officer.user_id} className="py-3 sm:py-2">
                       {officer.full_name} ({officer.rank})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-muted border border-input text-sm">
+              <div className="flex items-center gap-2 px-3 py-3 sm:py-2 rounded-md bg-muted border border-input text-sm">
                 <User className="w-4 h-4 text-muted-foreground" />
                 <span>{currentUserName}</span>
                 <span className="text-xs text-muted-foreground ml-auto">(Auto-assigned)</span>
@@ -302,12 +303,12 @@ export default function NewCase() {
         </div>
 
         {/* CAD Incident Numbers */}
-        <div className="glass-panel p-5 space-y-4">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
+        <div className="glass-panel p-4 sm:p-5 space-y-4">
+          <h2 className="font-semibold text-foreground flex items-center gap-2 text-sm sm:text-base">
             <Radio className="w-4 h-4" />
             CAD Incident Numbers
           </h2>
-          <p className="text-sm text-muted-foreground">Link SonoranCAD incident references to this case</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">Link SonoranCAD incident references to this case</p>
           
           <div className="flex gap-2">
             <Input
@@ -315,34 +316,40 @@ export default function NewCase() {
               value={newCadIncident}
               onChange={(e) => setNewCadIncident(e.target.value)}
               onKeyPress={(e) => handleKeyPress(e, addCadIncident)}
+              className="h-11 sm:h-10 text-base sm:text-sm flex-1"
             />
-            <Button type="button" variant="secondary" onClick={addCadIncident}>
-              <Plus className="w-4 h-4" />
+            <Button 
+              type="button" 
+              variant="secondary" 
+              onClick={addCadIncident}
+              className="h-11 sm:h-10 w-11 sm:w-10 p-0"
+            >
+              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
             </Button>
           </div>
           
           {formData.cad_incident_numbers.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {formData.cad_incident_numbers.map((incident) => (
-                <Badge key={incident} variant="default" className="pl-3 pr-1 py-1 font-mono">
+                <Badge key={incident} variant="default" className="pl-3 pr-1.5 py-1.5 sm:py-1 font-mono text-xs sm:text-sm">
                   {incident}
                   <button
                     type="button"
                     onClick={() => removeCadIncident(incident)}
-                    className="ml-2 hover:bg-primary-foreground/20 rounded p-0.5"
+                    className="ml-2 hover:bg-primary-foreground/20 rounded p-1 sm:p-0.5 -mr-0.5"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4 sm:w-3 sm:h-3" />
                   </button>
                 </Badge>
               ))}
             </div>
           )}
-          {errors.cad_incident_numbers && <p className="text-sm text-destructive">{errors.cad_incident_numbers}</p>}
+          {errors.cad_incident_numbers && <p className="text-xs sm:text-sm text-destructive">{errors.cad_incident_numbers}</p>}
         </div>
 
         {/* Suspects */}
-        <div className="glass-panel p-5 space-y-4">
-          <h2 className="font-semibold text-foreground">Suspects</h2>
+        <div className="glass-panel p-4 sm:p-5 space-y-4">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base">Suspects</h2>
           
           <div className="flex gap-2">
             <Input
@@ -350,34 +357,40 @@ export default function NewCase() {
               value={newSuspect}
               onChange={(e) => setNewSuspect(e.target.value)}
               onKeyPress={(e) => handleKeyPress(e, addSuspect)}
+              className="h-11 sm:h-10 text-base sm:text-sm flex-1"
             />
-            <Button type="button" variant="secondary" onClick={addSuspect}>
-              <Plus className="w-4 h-4" />
+            <Button 
+              type="button" 
+              variant="secondary" 
+              onClick={addSuspect}
+              className="h-11 sm:h-10 w-11 sm:w-10 p-0"
+            >
+              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
             </Button>
           </div>
           
           {formData.suspects.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {formData.suspects.map((suspect) => (
-                <Badge key={suspect} variant="secondary" className="pl-3 pr-1 py-1">
+                <Badge key={suspect} variant="secondary" className="pl-3 pr-1.5 py-1.5 sm:py-1 text-xs sm:text-sm">
                   {suspect}
                   <button
                     type="button"
                     onClick={() => removeSuspect(suspect)}
-                    className="ml-2 hover:bg-muted rounded p-0.5"
+                    className="ml-2 hover:bg-muted rounded p-1 sm:p-0.5 -mr-0.5"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4 sm:w-3 sm:h-3" />
                   </button>
                 </Badge>
               ))}
             </div>
           )}
-          {errors.suspects && <p className="text-sm text-destructive">{errors.suspects}</p>}
+          {errors.suspects && <p className="text-xs sm:text-sm text-destructive">{errors.suspects}</p>}
         </div>
 
         {/* Victims */}
-        <div className="glass-panel p-5 space-y-4">
-          <h2 className="font-semibold text-foreground">Victims</h2>
+        <div className="glass-panel p-4 sm:p-5 space-y-4">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base">Victims</h2>
           
           <div className="flex gap-2">
             <Input
@@ -385,37 +398,51 @@ export default function NewCase() {
               value={newVictim}
               onChange={(e) => setNewVictim(e.target.value)}
               onKeyPress={(e) => handleKeyPress(e, addVictim)}
+              className="h-11 sm:h-10 text-base sm:text-sm flex-1"
             />
-            <Button type="button" variant="secondary" onClick={addVictim}>
-              <Plus className="w-4 h-4" />
+            <Button 
+              type="button" 
+              variant="secondary" 
+              onClick={addVictim}
+              className="h-11 sm:h-10 w-11 sm:w-10 p-0"
+            >
+              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
             </Button>
           </div>
           
           {formData.victims.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {formData.victims.map((victim) => (
-                <Badge key={victim} variant="outline" className="pl-3 pr-1 py-1">
+                <Badge key={victim} variant="outline" className="pl-3 pr-1.5 py-1.5 sm:py-1 text-xs sm:text-sm">
                   {victim}
                   <button
                     type="button"
                     onClick={() => removeVictim(victim)}
-                    className="ml-2 hover:bg-muted rounded p-0.5"
+                    className="ml-2 hover:bg-muted rounded p-1 sm:p-0.5 -mr-0.5"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4 sm:w-3 sm:h-3" />
                   </button>
                 </Badge>
               ))}
             </div>
           )}
-          {errors.victims && <p className="text-sm text-destructive">{errors.victims}</p>}
+          {errors.victims && <p className="text-xs sm:text-sm text-destructive">{errors.victims}</p>}
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3">
+        <div className="flex flex-col-reverse sm:flex-row gap-3 pb-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate('/cases')}
+            className="h-12 sm:h-10 text-base sm:text-sm"
+          >
+            Cancel
+          </Button>
           <Button
             type="submit"
             disabled={createCaseMutation.isPending}
-            className="min-w-32"
+            className="h-12 sm:h-10 text-base sm:text-sm flex-1 sm:flex-none sm:min-w-32"
           >
             {createCaseMutation.isPending ? (
               <>
@@ -428,13 +455,6 @@ export default function NewCase() {
                 File Case
               </>
             )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate('/cases')}
-          >
-            Cancel
           </Button>
         </div>
       </form>
