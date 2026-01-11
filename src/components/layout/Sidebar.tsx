@@ -3,7 +3,6 @@ import {
   LayoutDashboard, 
   FolderOpen, 
   FilePlus, 
-  Archive,
   Search,
   Shield,
   LogOut,
@@ -17,7 +16,6 @@ const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Active Cases', href: '/cases', icon: FolderOpen },
   { name: 'New Case', href: '/cases/new', icon: FilePlus },
-  { name: 'Archives', href: '/archives', icon: Archive },
   { name: 'Search', href: '/search', icon: Search },
 ];
 
