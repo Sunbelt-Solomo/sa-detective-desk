@@ -34,12 +34,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [userDataLoading, setUserDataLoading] = useState(false);
 
   useEffect(() => {
     let mounted = true;
 
     const fetchUserData = async (userId: string) => {
+      setUserDataLoading(true);
       try {
         // Fetch profile and role in parallel
         const [profileResult, roleResult] = await Promise.all([
@@ -62,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.error('Error fetching user data:', error);
+      } finally {
+        if (mounted) setUserDataLoading(false);
       }
     };
 
@@ -80,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error('Auth initialization error:', error);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) setInitialLoading(false);
       }
     };
 
@@ -135,9 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole(null);
   };
 
+  // Combined loading state - true during initial load OR when fetching user data after login
+  const loading = initialLoading || userDataLoading;
+  
   // User is authorized if they have any role assigned
   const isAuthorized = role !== null;
-  // User is pending if logged in with profile but no role
+  // User is pending if logged in with profile but no role (and we're done loading)
   const isPending = !loading && user !== null && profile !== null && role === null;
 
   return (
