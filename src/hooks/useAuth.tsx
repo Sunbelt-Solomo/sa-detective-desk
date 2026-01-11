@@ -39,58 +39,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    const fetchUserData = async (userId: string) => {
+      try {
+        // Fetch profile and role in parallel
+        const [profileResult, roleResult] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('*')
+            .eq('user_id', userId)
+            .maybeSingle(),
+          supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', userId)
+            .limit(1)
+            .maybeSingle()
+        ]);
+
+        if (mounted) {
+          setProfile(profileResult.data);
+          setRole(roleResult.data?.role ?? null);
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
     const initialize = async () => {
       try {
-        // Get initial session
-        const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('Session error:', sessionError);
-        }
+        const { data: { session: initialSession } } = await supabase.auth.getSession();
         
         if (!mounted) return;
-        
-        console.log('Initial session:', initialSession?.user?.id ?? 'no user');
         
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
         
         if (initialSession?.user) {
-          // Fetch profile
-          const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('user_id', initialSession.user.id)
-            .maybeSingle();
-          
-          if (profileError) {
-            console.error('Profile fetch error:', profileError);
-          } else {
-            console.log('Profile loaded:', profileData?.full_name);
-          }
-          
-          if (mounted) setProfile(profileData);
-
-          // Fetch role (get first role found)
-          const { data: roleData, error: roleError } = await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', initialSession.user.id)
-            .limit(1)
-            .maybeSingle();
-          
-          if (roleError) {
-            console.error('Role fetch error:', roleError);
-          } else {
-            console.log('Role loaded:', roleData?.role ?? 'no role');
-          }
-          
-          if (mounted) setRole(roleData?.role ?? null);
+          await fetchUserData(initialSession.user.id);
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
       } finally {
-        console.log('Auth loading complete');
         if (mounted) setLoading(false);
       }
     };
@@ -106,24 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(currentSession?.user ?? null);
         
         if (currentSession?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
-          // Fetch profile
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('user_id', currentSession.user.id)
-            .maybeSingle();
-          
-          if (mounted) setProfile(profileData);
-
-          // Fetch role
-          const { data: roleData } = await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', currentSession.user.id)
-            .limit(1)
-            .maybeSingle();
-          
-          if (mounted) setRole(roleData?.role ?? null);
+          await fetchUserData(currentSession.user.id);
         } else if (event === 'SIGNED_OUT') {
           setProfile(null);
           setRole(null);
