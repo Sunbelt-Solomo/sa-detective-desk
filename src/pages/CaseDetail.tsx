@@ -220,7 +220,7 @@ const CaseDetailPage = () => {
               </div>
             </div>
 
-            {caseData.evidence.length > 0 ? (
+{caseData.evidence.length > 0 ? (
               <div className="space-y-3">
                 {caseData.evidence.map((evidence) => (
                   <div key={evidence.id} className="p-4 bg-muted rounded-lg border border-border">
@@ -230,6 +230,20 @@ const CaseDetailPage = () => {
                         <p className="text-sm font-medium text-foreground mt-2">{evidence.description}</p>
                       </div>
                     </div>
+                    {evidence.image_url && (
+                      <a 
+                        href={evidence.image_url} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="block mt-3"
+                      >
+                        <img 
+                          src={evidence.image_url} 
+                          alt="Evidence attachment" 
+                          className="max-h-40 rounded-lg border border-border object-contain hover:opacity-90 transition-opacity cursor-pointer"
+                        />
+                      </a>
+                    )}
                     <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-3">
                       <p>📍 {evidence.location}</p>
                       <p>📅 {evidence.collected_date}</p>
