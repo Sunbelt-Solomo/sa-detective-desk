@@ -13,6 +13,7 @@ import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
 import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
 import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
+import { ExportCaseReport } from '@/components/cases/ExportCaseReport';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
 import {
   ArrowLeft, 
@@ -184,11 +185,14 @@ const CaseDetailPage = () => {
               <CasePriorityBadge priority={caseData.priority} />
             </div>
           </div>
-          {caseData.status === 'active' && (
-            <div className="px-4 py-2 bg-warning/10 border border-warning/30 rounded-lg">
-              <p className="text-xs text-warning font-medium uppercase tracking-wider">Active Investigation</p>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            <ExportCaseReport caseId={id!} caseData={caseData} />
+            {caseData.status === 'active' && (
+              <div className="px-4 py-2 bg-warning/10 border border-warning/30 rounded-lg">
+                <p className="text-xs text-warning font-medium uppercase tracking-wider">Active Investigation</p>
+              </div>
+            )}
+          </div>
         </div>
 
         <p className="text-muted-foreground mb-6">{caseData.description || 'No description provided.'}</p>
