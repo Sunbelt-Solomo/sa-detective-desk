@@ -3,18 +3,24 @@ import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { CaseCard } from '@/components/cases/CaseCard';
+import { useAuth } from '@/hooks/useAuth';
 import { 
   FolderOpen, 
   AlertTriangle, 
   CheckCircle2, 
   Snowflake,
   Clock,
-  Loader2
+  Loader2,
+  Plus,
+  Search,
+  Shield,
+  Users
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Index = () => {
+  const { role } = useAuth();
   const { data: cases, isLoading } = useQuery({
     queryKey: ['cases-with-details'],
     queryFn: async () => {
@@ -152,27 +158,43 @@ const Index = () => {
             to="/cases/new"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
           >
-            <FolderOpen className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             New Case
-          </Link>
-          <Link 
-            to="/search"
-            className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
-          >
-            Search Records
           </Link>
           <Link 
             to="/cases"
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
           >
+            <FolderOpen className="w-4 h-4" />
             All Cases
           </Link>
-          <Link 
-            to="/archives"
+          <button 
+            onClick={() => {
+              const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true });
+              document.dispatchEvent(event);
+            }}
             className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
           >
-            Archives
-          </Link>
+            <Search className="w-4 h-4" />
+            Search (⌘K)
+          </button>
+          {role === 'admin' ? (
+            <Link 
+              to="/admin"
+              className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+            >
+              <Shield className="w-4 h-4" />
+              Admin Panel
+            </Link>
+          ) : (
+            <Link 
+              to="/cases?status=active"
+              className="flex items-center justify-center gap-2 p-3 rounded-lg bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80 transition-colors"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              Active Cases
+            </Link>
+          )}
         </div>
       </div>
 
