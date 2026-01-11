@@ -3,6 +3,15 @@ import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import saspBadge from '@/assets/sasp-badge.png';
 
+interface CustodyTransfer {
+  id: string;
+  transfer_date: string;
+  from_officer_name: string | null;
+  to_officer_name: string | null;
+  reason: string | null;
+  notes: string | null;
+}
+
 interface EvidenceItem {
   id: string;
   description: string;
@@ -10,7 +19,9 @@ interface EvidenceItem {
   location: string;
   collected_date: string;
   collectedByName: string;
+  currentCustodianName: string | null;
   image_url?: string | null;
+  custodyTransfers?: CustodyTransfer[];
 }
 
 interface NoteItem {
@@ -311,6 +322,49 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
             doc.text('[Image could not be loaded]', 14, yPos);
             yPos += 8;
           }
+        }
+      }
+
+      // Chain of Custody section for this evidence
+      if (evidence.custodyTransfers && evidence.custodyTransfers.length > 0) {
+        checkPageBreak(30);
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(60);
+        doc.text('Chain of Custody:', 14, yPos);
+        yPos += 5;
+
+        autoTable(doc, {
+          startY: yPos,
+          head: [['Date', 'From', 'To', 'Reason', 'Notes']],
+          body: evidence.custodyTransfers.map(t => [
+            format(new Date(t.transfer_date), 'MMM d, yyyy HH:mm'),
+            t.from_officer_name || 'N/A',
+            t.to_officer_name || 'N/A',
+            t.reason || '-',
+            t.notes || '-',
+          ]),
+          styles: { fontSize: 7, cellPadding: 1.5 },
+          headStyles: { fillColor: [100, 100, 100] },
+          margin: { left: 14, right: 14 },
+          columnStyles: {
+            0: { cellWidth: 30 },
+            1: { cellWidth: 35 },
+            2: { cellWidth: 35 },
+            3: { cellWidth: 40 },
+            4: { cellWidth: 40 },
+          },
+        });
+
+        yPos = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
+      } else {
+        // Show current custodian if no transfers
+        if (evidence.currentCustodianName) {
+          doc.setFontSize(9);
+          doc.setTextColor(100);
+          doc.text(`Current Custodian: ${evidence.currentCustodianName}`, 14, yPos);
+          yPos += 6;
         }
       }
 

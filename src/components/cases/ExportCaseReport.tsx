@@ -6,6 +6,15 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { FileDown, Loader2 } from 'lucide-react';
 
+interface CustodyTransfer {
+  id: string;
+  transfer_date: string;
+  from_officer_name: string | null;
+  to_officer_name: string | null;
+  reason: string | null;
+  notes: string | null;
+}
+
 interface ExportCaseReportProps {
   caseId: string;
   caseData: {
@@ -27,6 +36,7 @@ interface ExportCaseReportProps {
       location: string;
       collected_date: string;
       collectedByName: string;
+      currentCustodianName: string | null;
       image_url?: string | null;
     }>;
     notes: Array<{
@@ -80,8 +90,40 @@ export function ExportCaseReport({ caseId, caseData }: ExportCaseReportProps) {
       // Refetch activities to get the latest
       const { data: latestActivities } = await refetchActivities();
       
+      // Fetch custody transfers for all evidence
+      const evidenceIds = caseData.evidence.map(e => e.id);
+      const { data: transfers } = await supabase
+        .from('evidence_custody_transfers')
+        .select('*')
+        .in('evidence_id', evidenceIds.length > 0 ? evidenceIds : [''])
+        .order('transfer_date', { ascending: true });
+
+      // Group transfers by evidence_id
+      const transfersByEvidence = new Map<string, CustodyTransfer[]>();
+      transfers?.forEach(t => {
+        const existing = transfersByEvidence.get(t.evidence_id) || [];
+        existing.push({
+          id: t.id,
+          transfer_date: t.transfer_date,
+          from_officer_name: t.from_officer_name,
+          to_officer_name: t.to_officer_name,
+          reason: t.reason,
+          notes: t.notes,
+        });
+        transfersByEvidence.set(t.evidence_id, existing);
+      });
+
+      // Add custody transfers to evidence
+      const evidenceWithTransfers = caseData.evidence.map(e => ({
+        ...e,
+        custodyTransfers: transfersByEvidence.get(e.id) || [],
+      }));
+
       await generateCaseReport({
-        caseData,
+        caseData: {
+          ...caseData,
+          evidence: evidenceWithTransfers,
+        },
         activities: latestActivities || [],
       });
       
