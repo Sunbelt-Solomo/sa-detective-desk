@@ -15,7 +15,7 @@ const Auth = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [rank, setRank] = useState('Officer');
+  
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -50,7 +50,7 @@ const Auth = () => {
           setSubmitting(false);
           return;
         }
-        const { error } = await signUp(email, password, fullName, rank);
+        const { error } = await signUp(email, password, fullName, 'Pending');
         if (error) {
           toast.error(error.message);
         } else {
@@ -139,21 +139,6 @@ const Auth = () => {
                       className="bg-muted border-border"
                       required
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="rank">Rank</Label>
-                    <select
-                      id="rank"
-                      value={rank}
-                      onChange={(e) => setRank(e.target.value)}
-                      className="w-full h-10 px-3 rounded-md bg-muted border border-border text-foreground"
-                    >
-                      <option value="Officer">Officer</option>
-                      <option value="Detective">Detective</option>
-                      <option value="Senior Detective">Senior Detective</option>
-                      <option value="Sergeant">Sergeant</option>
-                      <option value="Lieutenant">Lieutenant</option>
-                    </select>
                   </div>
                 </>
               )}
