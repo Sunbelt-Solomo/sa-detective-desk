@@ -81,6 +81,48 @@ export type Database = {
           },
         ]
       }
+      case_informants: {
+        Row: {
+          added_at: string
+          added_by: string
+          case_id: string
+          contribution: string | null
+          id: string
+          informant_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by: string
+          case_id: string
+          contribution?: string | null
+          id?: string
+          informant_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string
+          case_id?: string
+          contribution?: string | null
+          id?: string
+          informant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_informants_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_informants_informant_id_fkey"
+            columns: ["informant_id"]
+            isOneToOne: false
+            referencedRelation: "confidential_informants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       case_notes: {
         Row: {
           author_id: string
@@ -209,6 +251,48 @@ export type Database = {
           title?: string
           updated_at?: string
           victims?: string[] | null
+        }
+        Relationships: []
+      }
+      confidential_informants: {
+        Row: {
+          code_name: string
+          contact_info: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          handler_id: string | null
+          id: string
+          real_name: string | null
+          reliability_rating: number | null
+          status: Database["public"]["Enums"]["informant_status"]
+          updated_at: string
+        }
+        Insert: {
+          code_name: string
+          contact_info?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          handler_id?: string | null
+          id?: string
+          real_name?: string | null
+          reliability_rating?: number | null
+          status?: Database["public"]["Enums"]["informant_status"]
+          updated_at?: string
+        }
+        Update: {
+          code_name?: string
+          contact_info?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          handler_id?: string | null
+          id?: string
+          real_name?: string | null
+          reliability_rating?: number | null
+          status?: Database["public"]["Enums"]["informant_status"]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -426,6 +510,7 @@ export type Database = {
         | "document"
         | "testimony"
         | "forensic"
+      informant_status: "active" | "inactive" | "unreliable" | "deceased"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -563,6 +648,7 @@ export const Constants = {
         "testimony",
         "forensic",
       ],
+      informant_status: ["active", "inactive", "unreliable", "deceased"],
     },
   },
 } as const
