@@ -9,7 +9,8 @@ import {
   User,
   Users,
   Menu,
-  X
+  X,
+  UserCheck,
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,6 +22,7 @@ const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Search', href: '/cases', icon: Search },
   { name: 'New Case', href: '/cases/new', icon: FilePlus },
+  { name: 'Informants', href: '/informants', icon: UserCheck },
 ];
 
 function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
