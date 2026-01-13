@@ -207,6 +207,7 @@ export type Database = {
           closed_at: string | null
           created_at: string
           created_by: string
+          department_id: string | null
           description: string | null
           id: string
           lead_detective_id: string | null
@@ -224,6 +225,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by: string
+          department_id?: string | null
           description?: string | null
           id?: string
           lead_detective_id?: string | null
@@ -241,6 +243,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string
+          department_id?: string | null
           description?: string | null
           id?: string
           lead_detective_id?: string | null
@@ -252,7 +255,15 @@ export type Database = {
           updated_at?: string
           victims?: string[] | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cases_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       confidential_informants: {
         Row: {
@@ -260,6 +271,7 @@ export type Database = {
           contact_info: string | null
           created_at: string
           created_by: string
+          department_id: string | null
           description: string | null
           handler_id: string | null
           id: string
@@ -273,6 +285,7 @@ export type Database = {
           contact_info?: string | null
           created_at?: string
           created_by: string
+          department_id?: string | null
           description?: string | null
           handler_id?: string | null
           id?: string
@@ -286,6 +299,7 @@ export type Database = {
           contact_info?: string | null
           created_at?: string
           created_by?: string
+          department_id?: string | null
           description?: string | null
           handler_id?: string | null
           id?: string
@@ -293,6 +307,108 @@ export type Database = {
           reliability_rating?: number | null
           status?: Database["public"]["Enums"]["informant_status"]
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "confidential_informants_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      department_admins: {
+        Row: {
+          created_at: string | null
+          department_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          department_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          department_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_admins_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      department_ranks: {
+        Row: {
+          created_at: string | null
+          department_id: string
+          id: string
+          rank_name: string
+          sort_order: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          department_id: string
+          id?: string
+          rank_name: string
+          sort_order?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          department_id?: string
+          id?: string
+          rank_name?: string
+          sort_order?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_ranks_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          case_prefix: string
+          created_at: string | null
+          division: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          short_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          case_prefix: string
+          created_at?: string | null
+          division?: string | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          short_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          case_prefix?: string
+          created_at?: string | null
+          division?: string | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          short_name?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -440,6 +556,7 @@ export type Database = {
           badge_number: string
           created_at: string
           department: string
+          department_id: string | null
           full_name: string
           id: string
           rank: string
@@ -450,6 +567,7 @@ export type Database = {
           badge_number: string
           created_at?: string
           department?: string
+          department_id?: string | null
           full_name: string
           id?: string
           rank?: string
@@ -460,13 +578,22 @@ export type Database = {
           badge_number?: string
           created_at?: string
           department?: string
+          department_id?: string | null
           full_name?: string
           id?: string
           rank?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -491,6 +618,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_user_department: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -499,6 +627,10 @@ export type Database = {
         Returns: boolean
       }
       is_authorized_personnel: { Args: { _user_id: string }; Returns: boolean }
+      is_department_admin: {
+        Args: { _department_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role:
