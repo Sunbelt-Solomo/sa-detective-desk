@@ -25,7 +25,6 @@ const roleOptions: { value: AppRole; label: string; description: string }[] = [
   { value: 'detective', label: 'Detective', description: 'Can create and manage cases' },
   { value: 'lead_detective', label: 'Lead Detective', description: 'Full case management and assignments' },
   { value: 'admin', label: 'Admin', description: 'Full department access including user management' },
-  { value: 'system_admin', label: 'System Admin', description: 'Statewide system administration' },
 ];
 
 const AdminPanel = () => {
@@ -301,10 +300,8 @@ const AdminPanel = () => {
     'Colonel',
   ];
 
-  // Filter role options based on admin level
-  const availableRoleOptions = isSystemAdmin 
-    ? roleOptions 
-    : roleOptions.filter(r => r.value !== 'system_admin');
+  // All admins use the same role options (system_admin is not assignable)
+  const availableRoleOptions = roleOptions;
 
   const handleApprove = (userId: string) => {
     const selectedRole = selectedRoles[userId] || 'officer';
@@ -667,32 +664,36 @@ function UserManagement({
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <select
-                            value={user.role || 'officer'}
-                            onChange={(e) => {
-                              updateRoleMutation.mutate({ 
-                                userId: user.user_id, 
-                                newRole: e.target.value as AppRole 
-                              });
-                            }}
-                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
-                          >
-                            {availableRoleOptions.map(option => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            Revoke
-                          </Button>
-                        </div>
+                        {user.role === 'system_admin' ? (
+                          <span className="text-xs text-muted-foreground italic">Protected</span>
+                        ) : (
+                          <div className="flex items-center justify-end gap-2">
+                            <select
+                              value={user.role || 'officer'}
+                              onChange={(e) => {
+                                updateRoleMutation.mutate({ 
+                                  userId: user.user_id, 
+                                  newRole: e.target.value as AppRole 
+                                });
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
+                            >
+                              {availableRoleOptions.map(option => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              Revoke
+                            </Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -792,32 +793,38 @@ function UserManagement({
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2 pt-2 border-t border-border">
-                    <select
-                      value={user.role || 'officer'}
-                      onChange={(e) => {
-                        updateRoleMutation.mutate({ 
-                          userId: user.user_id, 
-                          newRole: e.target.value as AppRole 
-                        });
-                      }}
-                      className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs flex-1"
-                    >
-                      {availableRoleOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 h-10 px-3"
-                    >
-                      Revoke
-                    </Button>
-                  </div>
+                  {user.role === 'system_admin' ? (
+                    <div className="pt-2 border-t border-border text-center">
+                      <span className="text-xs text-muted-foreground italic">Protected Account</span>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2 pt-2 border-t border-border">
+                      <select
+                        value={user.role || 'officer'}
+                        onChange={(e) => {
+                          updateRoleMutation.mutate({ 
+                            userId: user.user_id, 
+                            newRole: e.target.value as AppRole 
+                          });
+                        }}
+                        className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs flex-1"
+                      >
+                        {availableRoleOptions.map(option => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 h-10 px-3"
+                      >
+                        Revoke
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
