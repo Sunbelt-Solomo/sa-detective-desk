@@ -5,6 +5,15 @@ import { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
+interface Department {
+  id: string;
+  name: string;
+  short_name: string;
+  division: string | null;
+  case_prefix: string;
+  logo_url: string | null;
+}
+
 interface Profile {
   id: string;
   user_id: string;
@@ -12,6 +21,7 @@ interface Profile {
   full_name: string;
   rank: string;
   department: string;
+  department_id: string | null;
 }
 
 interface AuthContextType {
@@ -19,11 +29,12 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   role: AppRole | null;
+  department: Department | null;
   isAuthorized: boolean;
   isPending: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, fullName: string, rank: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName: string, rank: string, departmentId: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -34,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [department, setDepartment] = useState<Department | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchUserData = useCallback(async (userId: string) => {
@@ -51,9 +63,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle()
     ]);
 
+    let departmentData = null;
+    if (profileResult.data?.department_id) {
+      const { data } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('id', profileResult.data.department_id)
+        .maybeSingle();
+      departmentData = data;
+    }
+
     return {
       profile: profileResult.data,
-      role: roleResult.data?.role ?? null
+      role: roleResult.data?.role ?? null,
+      department: departmentData
     };
   }, []);
 
@@ -70,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
           setProfile(null);
           setRole(null);
+          setDepartment(null);
           setLoading(false);
           return;
         }
@@ -85,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (mounted) {
               setProfile(userData.profile);
               setRole(userData.role);
+              setDepartment(userData.department);
               setLoading(false);
             }
           }, 0);
@@ -93,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
           setProfile(null);
           setRole(null);
+          setDepartment(null);
           setLoading(false);
         }
       }
@@ -110,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mounted) {
           setProfile(userData.profile);
           setRole(userData.role);
+          setDepartment(userData.department);
         }
       }
       
@@ -132,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   };
 
-  const signUp = async (email: string, password: string, fullName: string, rank: string) => {
+  const signUp = async (email: string, password: string, fullName: string, rank: string, departmentId: string) => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -141,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: {
           full_name: fullName,
           rank: rank,
+          department_id: departmentId,
         },
       },
     });
@@ -163,7 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user, 
       session, 
       profile, 
-      role, 
+      role,
+      department,
       isAuthorized, 
       isPending, 
       loading, 
