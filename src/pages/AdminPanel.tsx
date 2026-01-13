@@ -250,6 +250,25 @@ const AdminPanel = () => {
     },
   });
 
+  // Mutation to transfer user to different department
+  const transferDepartmentMutation = useMutation({
+    mutationFn: async ({ profileId, newDepartmentId }: { profileId: string; newDepartmentId: string }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ department_id: newDepartmentId })
+        .eq('id', profileId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('User transferred to new department');
+    },
+    onError: (error) => {
+      toast.error(`Failed to transfer user: ${error.message}`);
+    },
+  });
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -339,6 +358,8 @@ const AdminPanel = () => {
               updateRankMutation={updateRankMutation}
               updateBadgeMutation={updateBadgeMutation}
               updateNameMutation={updateNameMutation}
+              transferDepartmentMutation={transferDepartmentMutation}
+              departments={departments}
               badgeEdits={badgeEdits}
               setBadgeEdits={setBadgeEdits}
               nameEdits={nameEdits}
@@ -370,6 +391,8 @@ const AdminPanel = () => {
           updateRankMutation={updateRankMutation}
           updateBadgeMutation={updateBadgeMutation}
           updateNameMutation={updateNameMutation}
+          transferDepartmentMutation={transferDepartmentMutation}
+          departments={departments}
           badgeEdits={badgeEdits}
           setBadgeEdits={setBadgeEdits}
           nameEdits={nameEdits}
@@ -399,6 +422,8 @@ interface UserManagementProps {
   updateRankMutation: any;
   updateBadgeMutation: any;
   updateNameMutation: any;
+  transferDepartmentMutation: any;
+  departments: any[] | undefined;
   badgeEdits: Record<string, string>;
   setBadgeEdits: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   nameEdits: Record<string, string>;
@@ -421,6 +446,8 @@ function UserManagement({
   updateRoleMutation,
   revokeAccessMutation,
   updateRankMutation,
+  transferDepartmentMutation,
+  departments,
   badgeEdits,
   setBadgeEdits,
   nameEdits,
@@ -568,9 +595,28 @@ function UserManagement({
                       </td>
                       {showDepartment && (
                         <td className="px-4 py-3">
-                          <span className="text-sm text-muted-foreground">
-                            {user.departmentInfo?.short_name || 'N/A'}
-                          </span>
+                          {departments && departments.length > 0 ? (
+                            <select
+                              value={user.department_id || ''}
+                              onChange={(e) => {
+                                transferDepartmentMutation.mutate({ 
+                                  profileId: user.id, 
+                                  newDepartmentId: e.target.value 
+                                });
+                              }}
+                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[100px]"
+                            >
+                              {departments.map(dept => (
+                                <option key={dept.id} value={dept.id}>
+                                  {dept.short_name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">
+                              {user.departmentInfo?.short_name || 'N/A'}
+                            </span>
+                          )}
                         </td>
                       )}
                       <td className="px-4 py-3">
@@ -688,6 +734,29 @@ function UserManagement({
                       {user.role?.replace('_', ' ')}
                     </span>
                   </div>
+
+                  {/* Department Transfer (for system admins) */}
+                  {showDepartment && departments && departments.length > 0 && (
+                    <div className="mb-3">
+                      <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Department</label>
+                      <select
+                        value={user.department_id || ''}
+                        onChange={(e) => {
+                          transferDepartmentMutation.mutate({ 
+                            profileId: user.id, 
+                            newDepartmentId: e.target.value 
+                          });
+                        }}
+                        className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full"
+                      >
+                        {departments.map(dept => (
+                          <option key={dept.id} value={dept.id}>
+                            {dept.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {/* Rank & Badge */}
                   <div className="grid grid-cols-2 gap-2 mb-3">
