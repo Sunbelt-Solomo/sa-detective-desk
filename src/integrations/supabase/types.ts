@@ -501,7 +501,12 @@ export type Database = {
       is_authorized_personnel: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "lead_detective" | "detective" | "officer"
+      app_role:
+        | "admin"
+        | "lead_detective"
+        | "detective"
+        | "officer"
+        | "system_admin"
       case_priority: "low" | "medium" | "high" | "critical"
       case_status: "open" | "active" | "closed" | "cold"
       evidence_type:
@@ -638,7 +643,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "lead_detective", "detective", "officer"],
+      app_role: [
+        "admin",
+        "lead_detective",
+        "detective",
+        "officer",
+        "system_admin",
+      ],
       case_priority: ["low", "medium", "high", "critical"],
       case_status: ["open", "active", "closed", "cold"],
       evidence_type: [
