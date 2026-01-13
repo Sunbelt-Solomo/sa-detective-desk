@@ -20,15 +20,22 @@ import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Index = () => {
-  const { role } = useAuth();
+  const { role, profile, department } = useAuth();
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details'],
+    queryKey: ['cases-with-details', profile?.department_id],
     queryFn: async () => {
-      // Fetch cases
-      const { data: casesData, error: casesError } = await supabase
+      // Fetch cases - filter by department for non-system admins
+      let query = supabase
         .from('cases')
         .select('*')
         .order('updated_at', { ascending: false });
+      
+      // Filter by department unless system admin
+      if (role !== 'system_admin' && profile?.department_id) {
+        query = query.eq('department_id', profile.department_id);
+      }
+      
+      const { data: casesData, error: casesError } = await query;
       
       if (casesError) throw casesError;
 
@@ -70,6 +77,9 @@ const Index = () => {
   const coldCases = cases?.filter(c => c.status === 'cold') || [];
   const recentCases = cases?.slice(0, 4) || [];
 
+  const departmentName = department?.name || 'San Andreas State Police';
+  const divisionName = department?.division || 'Detective Bureau';
+
   return (
     <MainLayout>
       {/* Header */}
@@ -80,7 +90,7 @@ const Index = () => {
               Case Management Dashboard
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              San Andreas State Police — Detective Bureau
+              {departmentName}{divisionName ? ` — ${divisionName}` : ''}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
@@ -180,7 +190,7 @@ const Index = () => {
             <span className="hidden sm:inline">Search (⌘K)</span>
             <span className="sm:hidden">Search</span>
           </button>
-          {role === 'admin' ? (
+          {(role === 'admin' || role === 'system_admin') ? (
             <Link 
               to="/admin"
               className="flex items-center justify-center gap-2 p-3 sm:p-3 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors min-h-[48px]"

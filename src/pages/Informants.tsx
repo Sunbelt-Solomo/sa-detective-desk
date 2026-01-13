@@ -275,14 +275,22 @@ function AddInformantDialog() {
 export default function InformantsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const { role, profile } = useAuth();
 
   const { data: informants, isLoading } = useQuery({
-    queryKey: ['informants'],
+    queryKey: ['informants', profile?.department_id],
     queryFn: async () => {
-      const { data: informantsData, error } = await supabase
+      let query = supabase
         .from('confidential_informants')
         .select('*')
         .order('created_at', { ascending: false });
+      
+      // Filter by department for non-system admins
+      if (role !== 'system_admin' && profile?.department_id) {
+        query = query.eq('department_id', profile.department_id);
+      }
+      
+      const { data: informantsData, error } = await query;
       
       if (error) throw error;
 

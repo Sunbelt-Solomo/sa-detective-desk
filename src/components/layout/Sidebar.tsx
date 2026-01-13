@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   UserCheck,
+  Building2,
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,31 +28,47 @@ const navigation = [
 
 function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
   const location = useLocation();
-  const { profile, role, signOut } = useAuth();
+  const { profile, role, department, signOut } = useAuth();
 
-  const isAdmin = role === 'admin';
+  const isAdmin = role === 'admin' || role === 'system_admin';
+  const isSystemAdmin = role === 'system_admin';
 
   const handleClick = () => {
     onLinkClick?.();
   };
+
+  // Get display info based on department
+  const departmentName = department?.name || 'San Andreas State Police';
+  const divisionName = department?.division || 'Detective Bureau';
+  const shortName = department?.short_name || 'SASP';
 
   return (
     <>
       {/* Header */}
       <div className="p-4 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
-          <img 
-            src={saspBadge} 
-            alt="SASP Detective Bureau" 
-            className="w-12 h-12 object-contain"
-          />
+          {department?.logo_url ? (
+            <img 
+              src={department.logo_url} 
+              alt={shortName} 
+              className="w-12 h-12 object-contain"
+            />
+          ) : (
+            <img 
+              src={saspBadge} 
+              alt={shortName} 
+              className="w-12 h-12 object-contain"
+            />
+          )}
           <div className="flex flex-col">
             <span className="text-xs text-muted-foreground font-medium tracking-wider uppercase">
-              San Andreas State Police
+              {departmentName}
             </span>
-            <span className="text-sm font-semibold text-primary">
-              Detective Bureau
-            </span>
+            {divisionName && (
+              <span className="text-sm font-semibold text-primary">
+                {divisionName}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -119,6 +136,20 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
               <Users className="w-5 h-5" />
               User Management
             </Link>
+            {isSystemAdmin && (
+              <Link
+                to="/admin?tab=departments"
+                onClick={handleClick}
+                className={`
+                  flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+                  transition-all duration-200
+                  text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+                `}
+              >
+                <Building2 className="w-5 h-5" />
+                Departments
+              </Link>
+            )}
           </>
         )}
       </nav>
@@ -143,6 +174,10 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
 
 export function Sidebar() {
   const [open, setOpen] = useState(false);
+  const { department } = useAuth();
+  
+  const shortName = department?.short_name || 'SASP';
+  const divisionName = department?.division || 'Detective Bureau';
 
   return (
     <>
@@ -169,11 +204,11 @@ export function Sidebar() {
         
         <div className="flex items-center gap-2 ml-3">
           <img 
-            src={saspBadge} 
-            alt="SASP" 
+            src={department?.logo_url || saspBadge} 
+            alt={shortName} 
             className="w-8 h-8 object-contain"
           />
-          <span className="text-sm font-semibold text-primary">Detective Bureau</span>
+          <span className="text-sm font-semibold text-primary">{divisionName || shortName}</span>
         </div>
       </header>
     </>

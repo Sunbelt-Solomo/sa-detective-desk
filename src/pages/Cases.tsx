@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CaseCard } from '@/components/cases/CaseCard';
 import { Input } from '@/components/ui/input';
@@ -35,15 +36,22 @@ const CasesPage = () => {
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
   const [searchMode, setSearchMode] = useState<SearchMode>('case');
   const [partyTypeFilter, setPartyTypeFilter] = useState<PartyTypeFilter>('all');
+  const { role, profile } = useAuth();
 
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details'],
+    queryKey: ['cases-with-details', profile?.department_id],
     queryFn: async () => {
-      // Fetch cases
-      const { data: casesData, error: casesError } = await supabase
+      // Fetch cases - filter by department for non-system admins
+      let query = supabase
         .from('cases')
         .select('*')
         .order('updated_at', { ascending: false });
+      
+      if (role !== 'system_admin' && profile?.department_id) {
+        query = query.eq('department_id', profile.department_id);
+      }
+      
+      const { data: casesData, error: casesError } = await query;
       
       if (casesError) throw casesError;
 

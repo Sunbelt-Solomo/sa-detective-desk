@@ -10,9 +10,11 @@ import {
   Shield, 
   Loader2,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  Building2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { Database } from '@/integrations/supabase/types';
 
@@ -22,39 +24,67 @@ const roleOptions: { value: AppRole; label: string; description: string }[] = [
   { value: 'officer', label: 'Officer', description: 'Basic access to view cases' },
   { value: 'detective', label: 'Detective', description: 'Can create and manage cases' },
   { value: 'lead_detective', label: 'Lead Detective', description: 'Full case management and assignments' },
-  { value: 'admin', label: 'Admin', description: 'Full system access including user management' },
-];
-
-const rankOptions = [
-  'Probationary Trooper',
-  'Trooper',
-  'Senior Trooper',
-  'Master Trooper',
-  'Corporal',
-  'Sergeant',
-  'Master Sergeant',
-  'Lieutenant',
-  'Captain',
-  'Major',
-  'Lieutenant Colonel',
-  'Colonel',
+  { value: 'admin', label: 'Admin', description: 'Full department access including user management' },
+  { value: 'system_admin', label: 'System Admin', description: 'Statewide system administration' },
 ];
 
 const AdminPanel = () => {
-  const { role, loading: authLoading } = useAuth();
+  const { role, loading: authLoading, profile, department } = useAuth();
   const queryClient = useQueryClient();
   const [selectedRoles, setSelectedRoles] = useState<Record<string, AppRole>>({});
+  const [activeTab, setActiveTab] = useState('users');
+
+  const isSystemAdmin = role === 'system_admin';
+  const isAdmin = role === 'admin' || isSystemAdmin;
+
+  // Fetch departments for system admin
+  const { data: departments } = useQuery({
+    queryKey: ['admin-departments'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+    enabled: isSystemAdmin,
+  });
+
+  // Fetch department ranks
+  const { data: departmentRanks } = useQuery({
+    queryKey: ['department-ranks', profile?.department_id],
+    queryFn: async () => {
+      const deptId = profile?.department_id;
+      if (!deptId) return [];
+      
+      const { data, error } = await supabase
+        .from('department_ranks')
+        .select('*')
+        .eq('department_id', deptId)
+        .order('sort_order');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.department_id,
+  });
 
   // Fetch all profiles with their roles
   const { data: users, isLoading } = useQuery({
-    queryKey: ['admin-users'],
+    queryKey: ['admin-users', profile?.department_id, isSystemAdmin],
     queryFn: async () => {
-      // Fetch all profiles
-      const { data: profiles, error: profilesError } = await supabase
+      // Build query based on role
+      let query = supabase
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false });
+      
+      // If not system admin, only show users from same department
+      if (!isSystemAdmin && profile?.department_id) {
+        query = query.eq('department_id', profile.department_id);
+      }
 
+      const { data: profiles, error: profilesError } = await query;
       if (profilesError) throw profilesError;
 
       // Fetch all roles
@@ -64,6 +94,15 @@ const AdminPanel = () => {
 
       if (rolesError) throw rolesError;
 
+      // Fetch department info for each profile
+      const deptIds = [...new Set(profiles.map(p => p.department_id).filter(Boolean))];
+      const { data: depts } = await supabase
+        .from('departments')
+        .select('id, name, short_name')
+        .in('id', deptIds.length > 0 ? deptIds : ['']);
+
+      const deptMap = new Map(depts?.map(d => [d.id, d]) || []);
+
       // Map roles by user_id
       const roleMap = new Map(roles?.map(r => [r.user_id, r.role]) || []);
 
@@ -71,9 +110,10 @@ const AdminPanel = () => {
         ...p,
         role: roleMap.get(p.user_id) || null,
         isPending: !roleMap.has(p.user_id),
+        departmentInfo: p.department_id ? deptMap.get(p.department_id) : null,
       }));
     },
-    enabled: role === 'admin',
+    enabled: isAdmin,
   });
 
   // Mutation to assign role
@@ -193,11 +233,11 @@ const AdminPanel = () => {
 
   // Mutation to update rank
   const updateRankMutation = useMutation({
-    mutationFn: async ({ odlProfileId, newRank }: { odlProfileId: string; newRank: string }) => {
+    mutationFn: async ({ profileId, newRank }: { profileId: string; newRank: string }) => {
       const { error } = await supabase
         .from('profiles')
         .update({ rank: newRank })
-        .eq('id', odlProfileId);
+        .eq('id', profileId);
 
       if (error) throw error;
     },
@@ -219,12 +259,33 @@ const AdminPanel = () => {
   }
 
   // Only admins can access
-  if (role !== 'admin') {
+  if (!isAdmin) {
     return <Navigate to="/" replace />;
   }
 
   const pendingUsers = users?.filter(u => u.isPending) || [];
   const approvedUsers = users?.filter(u => !u.isPending) || [];
+
+  // Get available rank options based on department
+  const rankOptions = departmentRanks?.map(r => r.rank_name) || [
+    'Probationary Trooper',
+    'Trooper',
+    'Senior Trooper',
+    'Master Trooper',
+    'Corporal',
+    'Sergeant',
+    'Master Sergeant',
+    'Lieutenant',
+    'Captain',
+    'Major',
+    'Lieutenant Colonel',
+    'Colonel',
+  ];
+
+  // Filter role options based on admin level
+  const availableRoleOptions = isSystemAdmin 
+    ? roleOptions 
+    : roleOptions.filter(r => r.value !== 'system_admin');
 
   const handleApprove = (userId: string) => {
     const selectedRole = selectedRoles[userId] || 'officer';
@@ -237,233 +298,318 @@ const AdminPanel = () => {
       <div className="mb-6 sm:mb-8">
         <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
           <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Admin Panel</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">
+            {isSystemAdmin ? 'System Administration' : 'Admin Panel'}
+          </h1>
         </div>
         <p className="text-sm text-muted-foreground">
-          Manage user access and role assignments
+          {isSystemAdmin 
+            ? 'Manage all departments, users, and system settings' 
+            : `Manage ${department?.name || 'department'} users and access`}
         </p>
       </div>
 
-      {isLoading ? (
-        <div className="glass-panel p-8 sm:p-12 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        </div>
+      {isSystemAdmin ? (
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="mb-6">
+            <TabsTrigger value="users" className="gap-2">
+              <Users className="w-4 h-4" />
+              Users
+            </TabsTrigger>
+            <TabsTrigger value="departments" className="gap-2">
+              <Building2 className="w-4 h-4" />
+              Departments
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users">
+            <UserManagement 
+              users={users}
+              isLoading={isLoading}
+              pendingUsers={pendingUsers}
+              approvedUsers={approvedUsers}
+              selectedRoles={selectedRoles}
+              setSelectedRoles={setSelectedRoles}
+              availableRoleOptions={availableRoleOptions}
+              rankOptions={rankOptions}
+              handleApprove={handleApprove}
+              assignRoleMutation={assignRoleMutation}
+              updateRoleMutation={updateRoleMutation}
+              revokeAccessMutation={revokeAccessMutation}
+              updateRankMutation={updateRankMutation}
+              updateBadgeMutation={updateBadgeMutation}
+              updateNameMutation={updateNameMutation}
+              badgeEdits={badgeEdits}
+              setBadgeEdits={setBadgeEdits}
+              nameEdits={nameEdits}
+              setNameEdits={setNameEdits}
+              handleBadgeBlur={handleBadgeBlur}
+              handleNameBlur={handleNameBlur}
+              showDepartment={true}
+            />
+          </TabsContent>
+
+          <TabsContent value="departments">
+            <DepartmentManagement departments={departments} />
+          </TabsContent>
+        </Tabs>
       ) : (
-        <div className="space-y-6 sm:space-y-8">
-          {/* Pending Approvals */}
-          <div>
-            <div className="flex items-center gap-2 mb-3 sm:mb-4">
-              <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-warning" />
-              <h2 className="text-base sm:text-lg font-semibold text-foreground">
-                Pending Approvals
-              </h2>
-              <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-warning/20 text-warning text-xs font-medium">
-                {pendingUsers.length}
-              </span>
-            </div>
+        <UserManagement 
+          users={users}
+          isLoading={isLoading}
+          pendingUsers={pendingUsers}
+          approvedUsers={approvedUsers}
+          selectedRoles={selectedRoles}
+          setSelectedRoles={setSelectedRoles}
+          availableRoleOptions={availableRoleOptions}
+          rankOptions={rankOptions}
+          handleApprove={handleApprove}
+          assignRoleMutation={assignRoleMutation}
+          updateRoleMutation={updateRoleMutation}
+          revokeAccessMutation={revokeAccessMutation}
+          updateRankMutation={updateRankMutation}
+          updateBadgeMutation={updateBadgeMutation}
+          updateNameMutation={updateNameMutation}
+          badgeEdits={badgeEdits}
+          setBadgeEdits={setBadgeEdits}
+          nameEdits={nameEdits}
+          setNameEdits={setNameEdits}
+          handleBadgeBlur={handleBadgeBlur}
+          handleNameBlur={handleNameBlur}
+          showDepartment={false}
+        />
+      )}
+    </MainLayout>
+  );
+};
 
-            {pendingUsers.length > 0 ? (
-              <div className="space-y-3">
-                {pendingUsers.map((user) => (
-                  <div key={user.id} className="glass-panel p-3 sm:p-4">
-                    <div className="flex flex-col gap-3 sm:gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Users className="w-4 h-4 text-primary flex-shrink-0" />
-                          <p className="font-medium text-foreground text-sm sm:text-base truncate">{user.full_name}</p>
-                        </div>
-                        <div className="text-xs sm:text-sm text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
-                          <span>{user.rank}</span>
+interface UserManagementProps {
+  users: any[] | undefined;
+  isLoading: boolean;
+  pendingUsers: any[];
+  approvedUsers: any[];
+  selectedRoles: Record<string, AppRole>;
+  setSelectedRoles: React.Dispatch<React.SetStateAction<Record<string, AppRole>>>;
+  availableRoleOptions: typeof roleOptions;
+  rankOptions: string[];
+  handleApprove: (userId: string) => void;
+  assignRoleMutation: any;
+  updateRoleMutation: any;
+  revokeAccessMutation: any;
+  updateRankMutation: any;
+  updateBadgeMutation: any;
+  updateNameMutation: any;
+  badgeEdits: Record<string, string>;
+  setBadgeEdits: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  nameEdits: Record<string, string>;
+  setNameEdits: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  handleBadgeBlur: (profileId: string, currentBadge: string) => void;
+  handleNameBlur: (profileId: string, currentName: string) => void;
+  showDepartment: boolean;
+}
+
+function UserManagement({
+  isLoading,
+  pendingUsers,
+  approvedUsers,
+  selectedRoles,
+  setSelectedRoles,
+  availableRoleOptions,
+  rankOptions,
+  handleApprove,
+  assignRoleMutation,
+  updateRoleMutation,
+  revokeAccessMutation,
+  updateRankMutation,
+  badgeEdits,
+  setBadgeEdits,
+  nameEdits,
+  setNameEdits,
+  handleBadgeBlur,
+  handleNameBlur,
+  showDepartment,
+}: UserManagementProps) {
+  if (isLoading) {
+    return (
+      <div className="glass-panel p-8 sm:p-12 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 sm:space-y-8">
+      {/* Pending Approvals */}
+      <div>
+        <div className="flex items-center gap-2 mb-3 sm:mb-4">
+          <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-warning" />
+          <h2 className="text-base sm:text-lg font-semibold text-foreground">
+            Pending Approvals
+          </h2>
+          <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-warning/20 text-warning text-xs font-medium">
+            {pendingUsers.length}
+          </span>
+        </div>
+
+        {pendingUsers.length > 0 ? (
+          <div className="space-y-3">
+            {pendingUsers.map((user) => (
+              <div key={user.id} className="glass-panel p-3 sm:p-4">
+                <div className="flex flex-col gap-3 sm:gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Users className="w-4 h-4 text-primary flex-shrink-0" />
+                      <p className="font-medium text-foreground text-sm sm:text-base truncate">{user.full_name}</p>
+                    </div>
+                    <div className="text-xs sm:text-sm text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
+                      <span>{user.rank}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="font-mono">{user.badge_number}</span>
+                      {showDepartment && user.departmentInfo && (
+                        <>
                           <span className="hidden sm:inline">•</span>
-                          <span className="font-mono">{user.badge_number}</span>
-                        </div>
-                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                          Registered: {new Date(user.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
+                          <span>{user.departmentInfo.short_name}</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
+                      Registered: {new Date(user.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
 
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                    <select
+                      value={selectedRoles[user.user_id] || 'officer'}
+                      onChange={(e) => setSelectedRoles(prev => ({
+                        ...prev,
+                        [user.user_id]: e.target.value as AppRole
+                      }))}
+                      className="h-11 sm:h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm flex-1 sm:flex-none"
+                    >
+                      {availableRoleOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <Button
+                      onClick={() => handleApprove(user.user_id)}
+                      disabled={assignRoleMutation.isPending}
+                      className="bg-success text-success-foreground hover:bg-success/90 h-11 sm:h-9"
+                    >
+                      {assignRoleMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <UserCheck className="w-4 h-4 mr-2" />
+                          Approve
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="glass-panel p-6 sm:p-8 text-center">
+            <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-success mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">No pending approvals</p>
+          </div>
+        )}
+      </div>
+
+      {/* Approved Users */}
+      <div>
+        <div className="flex items-center gap-2 mb-3 sm:mb-4">
+          <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-success" />
+          <h2 className="text-base sm:text-lg font-semibold text-foreground">
+            Active Personnel
+          </h2>
+          <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-medium">
+            {approvedUsers.length}
+          </span>
+        </div>
+
+        {approvedUsers.length > 0 ? (
+          <>
+            {/* Desktop Table - hidden on mobile */}
+            <div className="glass-panel overflow-hidden hidden md:block">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Name</th>
+                    {showDepartment && (
+                      <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Department</th>
+                    )}
+                    <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Rank</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Badge</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Role</th>
+                    <th className="text-right px-4 py-3 text-sm font-medium text-muted-foreground">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {approvedUsers.map((user) => (
+                    <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                      <td className="px-4 py-3">
+                        <input
+                          type="text"
+                          value={nameEdits[user.id] ?? user.full_name}
+                          onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                          onBlur={() => handleNameBlur(user.id, user.full_name)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.currentTarget.blur();
+                            }
+                          }}
+                          className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full max-w-[180px]"
+                        />
+                      </td>
+                      {showDepartment && (
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-muted-foreground">
+                            {user.departmentInfo?.short_name || 'N/A'}
+                          </span>
+                        </td>
+                      )}
+                      <td className="px-4 py-3">
                         <select
-                          value={selectedRoles[user.user_id] || 'officer'}
-                          onChange={(e) => setSelectedRoles(prev => ({
-                            ...prev,
-                            [user.user_id]: e.target.value as AppRole
-                          }))}
-                          className="h-11 sm:h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm flex-1 sm:flex-none"
+                          value={user.rank}
+                          onChange={(e) => {
+                            updateRankMutation.mutate({ 
+                              profileId: user.id, 
+                              newRank: e.target.value 
+                            });
+                          }}
+                          className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
                         >
-                          {roleOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
+                          {rankOptions.map(rank => (
+                            <option key={rank} value={rank}>
+                              {rank}
                             </option>
                           ))}
                         </select>
-
-                        <Button
-                          onClick={() => handleApprove(user.user_id)}
-                          disabled={assignRoleMutation.isPending}
-                          className="bg-success text-success-foreground hover:bg-success/90 h-11 sm:h-9"
-                        >
-                          {assignRoleMutation.isPending ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <>
-                              <UserCheck className="w-4 h-4 mr-2" />
-                              Approve
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="glass-panel p-6 sm:p-8 text-center">
-                <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-success mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">No pending approvals</p>
-              </div>
-            )}
-          </div>
-
-          {/* Approved Users */}
-          <div>
-            <div className="flex items-center gap-2 mb-3 sm:mb-4">
-              <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-success" />
-              <h2 className="text-base sm:text-lg font-semibold text-foreground">
-                Active Personnel
-              </h2>
-              <span className="ml-1 sm:ml-2 px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-medium">
-                {approvedUsers.length}
-              </span>
-            </div>
-
-            {approvedUsers.length > 0 ? (
-              <>
-                {/* Desktop Table - hidden on mobile */}
-                <div className="glass-panel overflow-hidden hidden md:block">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Name</th>
-                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Rank</th>
-                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Badge</th>
-                        <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">Role</th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-muted-foreground">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {approvedUsers.map((user) => (
-                        <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                          <td className="px-4 py-3">
-                            <input
-                              type="text"
-                              value={nameEdits[user.id] ?? user.full_name}
-                              onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
-                              onBlur={() => handleNameBlur(user.id, user.full_name)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.currentTarget.blur();
-                                }
-                              }}
-                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full max-w-[180px]"
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <select
-                              value={user.rank}
-                              onChange={(e) => {
-                                updateRankMutation.mutate({ 
-                                  odlProfileId: user.id, 
-                                  newRank: e.target.value 
-                                });
-                              }}
-                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
-                            >
-                              {rankOptions.map(rank => (
-                                <option key={rank} value={rank}>
-                                  {rank}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-3">
-                            <input
-                              type="text"
-                              value={badgeEdits[user.id] ?? user.badge_number}
-                              onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
-                              onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.currentTarget.blur();
-                                }
-                              }}
-                              className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-24"
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                              user.role === 'admin' 
-                                ? 'bg-primary/20 text-primary' 
-                                : user.role === 'lead_detective'
-                                ? 'bg-warning/20 text-warning'
-                                : user.role === 'detective'
-                                ? 'bg-info/20 text-info'
-                                : 'bg-muted text-muted-foreground'
-                            }`}>
-                              {user.role?.replace('_', ' ')}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <select
-                                value={user.role || 'officer'}
-                                onChange={(e) => {
-                                  updateRoleMutation.mutate({ 
-                                    userId: user.user_id, 
-                                    newRole: e.target.value as AppRole 
-                                  });
-                                }}
-                                className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
-                              >
-                                {roleOptions.map(option => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
-                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              >
-                                Revoke
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile Card View - visible only on mobile */}
-                <div className="md:hidden space-y-3">
-                  {approvedUsers.map((user) => (
-                    <div key={user.id} className="glass-panel p-3">
-                      {/* User Header */}
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="min-w-0 flex-1">
-                          <input
-                            type="text"
-                            value={nameEdits[user.id] ?? user.full_name}
-                            onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
-                            onBlur={() => handleNameBlur(user.id, user.full_name)}
-                            className="h-9 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full"
-                          />
-                        </div>
-                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium flex-shrink-0 ${
-                          user.role === 'admin' 
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="text"
+                          value={badgeEdits[user.id] ?? user.badge_number}
+                          onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                          onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.currentTarget.blur();
+                            }
+                          }}
+                          className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-24"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                          user.role === 'system_admin'
+                            ? 'bg-destructive/20 text-destructive'
+                            : user.role === 'admin' 
                             ? 'bg-primary/20 text-primary' 
                             : user.role === 'lead_detective'
                             ? 'bg-warning/20 text-warning'
@@ -473,82 +619,198 @@ const AdminPanel = () => {
                         }`}>
                           {user.role?.replace('_', ' ')}
                         </span>
-                      </div>
-
-                      {/* Rank & Badge */}
-                      <div className="grid grid-cols-2 gap-2 mb-3">
-                        <div>
-                          <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Rank</label>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
                           <select
-                            value={user.rank}
+                            value={user.role || 'officer'}
                             onChange={(e) => {
-                              updateRankMutation.mutate({ 
-                                odlProfileId: user.id, 
-                                newRank: e.target.value 
+                              updateRoleMutation.mutate({ 
+                                userId: user.user_id, 
+                                newRole: e.target.value as AppRole 
                               });
                             }}
-                            className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full"
+                            className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs"
                           >
-                            {rankOptions.map(rank => (
-                              <option key={rank} value={rank}>
-                                {rank}
+                            {availableRoleOptions.map(option => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
                               </option>
                             ))}
                           </select>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            Revoke
+                          </Button>
                         </div>
-                        <div>
-                          <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Badge</label>
-                          <input
-                            type="text"
-                            value={badgeEdits[user.id] ?? user.badge_number}
-                            onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
-                            onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
-                            className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-full"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex gap-2 pt-2 border-t border-border">
-                        <select
-                          value={user.role || 'officer'}
-                          onChange={(e) => {
-                            updateRoleMutation.mutate({ 
-                              userId: user.user_id, 
-                              newRole: e.target.value as AppRole 
-                            });
-                          }}
-                          className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs flex-1"
-                        >
-                          {roleOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-10 px-3"
-                        >
-                          Revoke
-                        </Button>
-                      </div>
-                    </div>
+                      </td>
+                    </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card View - visible only on mobile */}
+            <div className="md:hidden space-y-3">
+              {approvedUsers.map((user) => (
+                <div key={user.id} className="glass-panel p-3">
+                  {/* User Header */}
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0 flex-1">
+                      <input
+                        type="text"
+                        value={nameEdits[user.id] ?? user.full_name}
+                        onChange={(e) => setNameEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                        onBlur={() => handleNameBlur(user.id, user.full_name)}
+                        className="h-9 px-2 rounded-md bg-muted border border-border text-foreground text-sm font-medium w-full"
+                      />
+                      {showDepartment && user.departmentInfo && (
+                        <p className="text-xs text-muted-foreground mt-1 px-2">
+                          {user.departmentInfo.name}
+                        </p>
+                      )}
+                    </div>
+                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium flex-shrink-0 ${
+                      user.role === 'system_admin'
+                        ? 'bg-destructive/20 text-destructive'
+                        : user.role === 'admin' 
+                        ? 'bg-primary/20 text-primary' 
+                        : user.role === 'lead_detective'
+                        ? 'bg-warning/20 text-warning'
+                        : user.role === 'detective'
+                        ? 'bg-info/20 text-info'
+                        : 'bg-muted text-muted-foreground'
+                    }`}>
+                      {user.role?.replace('_', ' ')}
+                    </span>
+                  </div>
+
+                  {/* Rank & Badge */}
+                  <div className="grid grid-cols-2 gap-2 mb-3">
+                    <div>
+                      <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Rank</label>
+                      <select
+                        value={user.rank}
+                        onChange={(e) => {
+                          updateRankMutation.mutate({ 
+                            profileId: user.id, 
+                            newRank: e.target.value 
+                          });
+                        }}
+                        className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full"
+                      >
+                        {rankOptions.map(rank => (
+                          <option key={rank} value={rank}>
+                            {rank}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1 block">Badge</label>
+                      <input
+                        type="text"
+                        value={badgeEdits[user.id] ?? user.badge_number}
+                        onChange={(e) => setBadgeEdits(prev => ({ ...prev, [user.id]: e.target.value }))}
+                        onBlur={() => handleBadgeBlur(user.id, user.badge_number)}
+                        className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs font-mono w-full"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex gap-2 pt-2 border-t border-border">
+                    <select
+                      value={user.role || 'officer'}
+                      onChange={(e) => {
+                        updateRoleMutation.mutate({ 
+                          userId: user.user_id, 
+                          newRole: e.target.value as AppRole 
+                        });
+                      }}
+                      className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs flex-1"
+                    >
+                      {availableRoleOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => revokeAccessMutation.mutate({ userId: user.user_id })}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 h-10 px-3"
+                    >
+                      Revoke
+                    </Button>
+                  </div>
                 </div>
-              </>
-            ) : (
-              <div className="glass-panel p-6 sm:p-8 text-center">
-                <p className="text-sm text-muted-foreground">No approved users yet</p>
-              </div>
-            )}
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="glass-panel p-6 sm:p-8 text-center">
+            <p className="text-sm text-muted-foreground">No approved users yet</p>
           </div>
-        </div>
-      )}
-    </MainLayout>
+        )}
+      </div>
+    </div>
   );
-};
+}
+
+function DepartmentManagement({ departments }: { departments: any[] | undefined }) {
+  if (!departments) {
+    return (
+      <div className="glass-panel p-8 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Building2 className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold text-foreground">Departments</h2>
+          <span className="ml-2 px-2 py-0.5 rounded-full bg-primary/20 text-primary text-xs font-medium">
+            {departments.length}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {departments.map((dept) => (
+          <div key={dept.id} className="glass-panel p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Building2 className="w-6 h-6 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-foreground">{dept.name}</h3>
+                {dept.division && (
+                  <p className="text-sm text-muted-foreground">{dept.division}</p>
+                )}
+                <div className="flex items-center gap-2 mt-2">
+                  <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
+                    {dept.short_name}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
+                    {dept.case_prefix}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default AdminPanel;
