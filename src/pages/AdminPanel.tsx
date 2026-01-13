@@ -11,7 +11,13 @@ import {
   Loader2,
   AlertTriangle,
   CheckCircle2,
-  Building2
+  Building2,
+  Plus,
+  Pencil,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -840,6 +846,139 @@ function UserManagement({
 }
 
 function DepartmentManagement({ departments }: { departments: any[] | undefined }) {
+  const queryClient = useQueryClient();
+  const [selectedDeptId, setSelectedDeptId] = useState<string | null>(null);
+  const [editingDept, setEditingDept] = useState<any | null>(null);
+  const [newRankName, setNewRankName] = useState('');
+  const [isAddingDept, setIsAddingDept] = useState(false);
+  const [newDept, setNewDept] = useState({ name: '', short_name: '', case_prefix: '', division: '' });
+
+  // Fetch ranks for selected department
+  const { data: deptRanks, isLoading: ranksLoading } = useQuery({
+    queryKey: ['department-ranks', selectedDeptId],
+    queryFn: async () => {
+      if (!selectedDeptId) return [];
+      const { data, error } = await supabase
+        .from('department_ranks')
+        .select('*')
+        .eq('department_id', selectedDeptId)
+        .order('sort_order');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedDeptId,
+  });
+
+  // Create department mutation
+  const createDeptMutation = useMutation({
+    mutationFn: async (dept: typeof newDept) => {
+      const { error } = await supabase
+        .from('departments')
+        .insert({
+          name: dept.name,
+          short_name: dept.short_name,
+          case_prefix: dept.case_prefix,
+          division: dept.division || null,
+        });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-departments'] });
+      setIsAddingDept(false);
+      setNewDept({ name: '', short_name: '', case_prefix: '', division: '' });
+      toast.success('Department created successfully');
+    },
+    onError: (error) => toast.error(`Failed to create department: ${error.message}`),
+  });
+
+  // Update department mutation
+  const updateDeptMutation = useMutation({
+    mutationFn: async (dept: any) => {
+      const { error } = await supabase
+        .from('departments')
+        .update({
+          name: dept.name,
+          short_name: dept.short_name,
+          case_prefix: dept.case_prefix,
+          division: dept.division || null,
+        })
+        .eq('id', dept.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-departments'] });
+      setEditingDept(null);
+      toast.success('Department updated successfully');
+    },
+    onError: (error) => toast.error(`Failed to update department: ${error.message}`),
+  });
+
+  // Add rank mutation
+  const addRankMutation = useMutation({
+    mutationFn: async ({ deptId, rankName }: { deptId: string; rankName: string }) => {
+      const maxOrder = deptRanks?.length ? Math.max(...deptRanks.map(r => r.sort_order || 0)) : 0;
+      const { error } = await supabase
+        .from('department_ranks')
+        .insert({
+          department_id: deptId,
+          rank_name: rankName,
+          sort_order: maxOrder + 1,
+        });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['department-ranks', selectedDeptId] });
+      setNewRankName('');
+      toast.success('Rank added successfully');
+    },
+    onError: (error) => toast.error(`Failed to add rank: ${error.message}`),
+  });
+
+  // Delete rank mutation
+  const deleteRankMutation = useMutation({
+    mutationFn: async (rankId: string) => {
+      const { error } = await supabase
+        .from('department_ranks')
+        .delete()
+        .eq('id', rankId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['department-ranks', selectedDeptId] });
+      toast.success('Rank deleted');
+    },
+    onError: (error) => toast.error(`Failed to delete rank: ${error.message}`),
+  });
+
+  // Update rank order mutation
+  const updateRankOrderMutation = useMutation({
+    mutationFn: async ({ rankId, newOrder }: { rankId: string; newOrder: number }) => {
+      const { error } = await supabase
+        .from('department_ranks')
+        .update({ sort_order: newOrder })
+        .eq('id', rankId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['department-ranks', selectedDeptId] });
+    },
+    onError: (error) => toast.error(`Failed to reorder rank: ${error.message}`),
+  });
+
+  const moveRank = (rankId: string, direction: 'up' | 'down') => {
+    if (!deptRanks) return;
+    const idx = deptRanks.findIndex(r => r.id === rankId);
+    if (idx === -1) return;
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= deptRanks.length) return;
+    
+    const currentOrder = deptRanks[idx].sort_order || idx;
+    const swapOrder = deptRanks[swapIdx].sort_order || swapIdx;
+    
+    updateRankOrderMutation.mutate({ rankId: deptRanks[idx].id, newOrder: swapOrder });
+    updateRankOrderMutation.mutate({ rankId: deptRanks[swapIdx].id, newOrder: currentOrder });
+  };
+
   if (!departments) {
     return (
       <div className="glass-panel p-8 flex items-center justify-center">
@@ -848,9 +987,12 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
     );
   }
 
+  const selectedDept = departments.find(d => d.id === selectedDeptId);
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <Building2 className="w-5 h-5 text-primary" />
           <h2 className="text-lg font-semibold text-foreground">Departments</h2>
@@ -858,33 +1000,275 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
             {departments.length}
           </span>
         </div>
+        <Button
+          onClick={() => setIsAddingDept(true)}
+          size="sm"
+          className="gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          Add Department
+        </Button>
       </div>
 
+      {/* Add Department Form */}
+      {isAddingDept && (
+        <div className="glass-panel p-4 space-y-4">
+          <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            New Department
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-xs text-muted-foreground">Name *</label>
+              <input
+                type="text"
+                value={newDept.name}
+                onChange={(e) => setNewDept({ ...newDept, name: e.target.value })}
+                placeholder="San Andreas State Police"
+                className="w-full mt-1 h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Short Name *</label>
+              <input
+                type="text"
+                value={newDept.short_name}
+                onChange={(e) => setNewDept({ ...newDept, short_name: e.target.value })}
+                placeholder="SASP"
+                className="w-full mt-1 h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Case Prefix *</label>
+              <input
+                type="text"
+                value={newDept.case_prefix}
+                onChange={(e) => setNewDept({ ...newDept, case_prefix: e.target.value })}
+                placeholder="SASP"
+                className="w-full mt-1 h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Division</label>
+              <input
+                type="text"
+                value={newDept.division}
+                onChange={(e) => setNewDept({ ...newDept, division: e.target.value })}
+                placeholder="Criminal Investigation Division"
+                className="w-full mt-1 h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+              />
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" size="sm" onClick={() => setIsAddingDept(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => createDeptMutation.mutate(newDept)}
+              disabled={!newDept.name || !newDept.short_name || !newDept.case_prefix || createDeptMutation.isPending}
+            >
+              {createDeptMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create'}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Departments Grid */}
       <div className="grid gap-4 md:grid-cols-2">
         {departments.map((dept) => (
-          <div key={dept.id} className="glass-panel p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Building2 className="w-6 h-6 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-foreground">{dept.name}</h3>
-                {dept.division && (
-                  <p className="text-sm text-muted-foreground">{dept.division}</p>
-                )}
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
-                    {dept.short_name}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
-                    {dept.case_prefix}
-                  </span>
+          <div 
+            key={dept.id} 
+            className={`glass-panel p-4 cursor-pointer transition-all hover:ring-2 hover:ring-primary/50 ${
+              selectedDeptId === dept.id ? 'ring-2 ring-primary' : ''
+            }`}
+            onClick={() => setSelectedDeptId(selectedDeptId === dept.id ? null : dept.id)}
+          >
+            {editingDept?.id === dept.id ? (
+              <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Name</label>
+                    <input
+                      type="text"
+                      value={editingDept.name}
+                      onChange={(e) => setEditingDept({ ...editingDept, name: e.target.value })}
+                      className="w-full mt-1 h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Short Name</label>
+                    <input
+                      type="text"
+                      value={editingDept.short_name}
+                      onChange={(e) => setEditingDept({ ...editingDept, short_name: e.target.value })}
+                      className="w-full mt-1 h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Case Prefix</label>
+                    <input
+                      type="text"
+                      value={editingDept.case_prefix}
+                      onChange={(e) => setEditingDept({ ...editingDept, case_prefix: e.target.value })}
+                      className="w-full mt-1 h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Division</label>
+                    <input
+                      type="text"
+                      value={editingDept.division || ''}
+                      onChange={(e) => setEditingDept({ ...editingDept, division: e.target.value })}
+                      className="w-full mt-1 h-8 px-2 rounded-md bg-muted border border-border text-foreground text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button variant="ghost" size="sm" onClick={() => setEditingDept(null)}>
+                    Cancel
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    onClick={() => updateDeptMutation.mutate(editingDept)}
+                    disabled={updateDeptMutation.isPending}
+                  >
+                    {updateDeptMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
+                  </Button>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-6 h-6 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold text-foreground">{dept.name}</h3>
+                      {dept.division && (
+                        <p className="text-sm text-muted-foreground">{dept.division}</p>
+                      )}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingDept({ ...dept });
+                      }}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
+                      {dept.short_name}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-muted text-xs font-mono">
+                      {dept.case_prefix}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
+
+      {/* Department Details / Ranks Management */}
+      {selectedDeptId && selectedDept && (
+        <div className="glass-panel p-4 space-y-4">
+          <div className="flex items-center gap-2 border-b border-border pb-3">
+            <Settings className="w-5 h-5 text-primary" />
+            <h3 className="font-semibold text-foreground">{selectedDept.name} - Ranks</h3>
+          </div>
+
+          {ranksLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Add Rank Form */}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newRankName}
+                  onChange={(e) => setNewRankName(e.target.value)}
+                  placeholder="Enter new rank name..."
+                  className="flex-1 h-9 px-3 rounded-md bg-muted border border-border text-foreground text-sm"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newRankName.trim()) {
+                      addRankMutation.mutate({ deptId: selectedDeptId, rankName: newRankName.trim() });
+                    }
+                  }}
+                />
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (newRankName.trim()) {
+                      addRankMutation.mutate({ deptId: selectedDeptId, rankName: newRankName.trim() });
+                    }
+                  }}
+                  disabled={!newRankName.trim() || addRankMutation.isPending}
+                >
+                  {addRankMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                </Button>
+              </div>
+
+              {/* Ranks List */}
+              {deptRanks && deptRanks.length > 0 ? (
+                <div className="space-y-2">
+                  {deptRanks.map((rank, idx) => (
+                    <div 
+                      key={rank.id} 
+                      className="flex items-center gap-2 p-2 rounded-md bg-muted/50 group"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-5 w-5"
+                          disabled={idx === 0}
+                          onClick={() => moveRank(rank.id, 'up')}
+                        >
+                          <ChevronUp className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-5 w-5"
+                          disabled={idx === deptRanks.length - 1}
+                          onClick={() => moveRank(rank.id, 'down')}
+                        >
+                          <ChevronDown className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      <span className="text-sm text-muted-foreground w-6">{idx + 1}.</span>
+                      <span className="flex-1 text-foreground">{rank.rank_name}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => deleteRankMutation.mutate(rank.id)}
+                        disabled={deleteRankMutation.isPending}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  No ranks configured for this department. Add ranks above.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
