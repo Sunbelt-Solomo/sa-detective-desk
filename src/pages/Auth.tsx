@@ -1,9 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Shield, Loader2, Eye, EyeOff } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
 import { toast } from 'sonner';
@@ -15,9 +24,23 @@ const Auth = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
   
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Fetch available departments
+  const { data: departments } = useQuery({
+    queryKey: ['departments'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
 
   // Handle navigation based on auth state
   useEffect(() => {
@@ -50,7 +73,12 @@ const Auth = () => {
           setSubmitting(false);
           return;
         }
-        const { error } = await signUp(email, password, fullName, 'Pending');
+        if (!selectedDepartment) {
+          toast.error('Please select a department');
+          setSubmitting(false);
+          return;
+        }
+        const { error } = await signUp(email, password, fullName, 'Pending', selectedDepartment);
         if (error) {
           toast.error(error.message);
         } else {
@@ -86,15 +114,15 @@ const Auth = () => {
       <div className="hidden lg:flex lg:w-1/2 bg-sidebar border-r border-sidebar-border flex-col items-center justify-center p-12">
         <img 
           src={saspBadge} 
-          alt="SASP Detective Bureau" 
+          alt="State Case Management" 
           className="w-48 h-48 object-contain mb-8"
         />
         <h1 className="text-2xl font-bold text-foreground text-center mb-2">
-          San Andreas State Police
+          San Andreas State
         </h1>
-        <p className="text-lg text-primary font-medium mb-4">Detective Bureau</p>
+        <p className="text-lg text-primary font-medium mb-4">Case Management System</p>
         <p className="text-sm text-muted-foreground text-center max-w-sm">
-          Case Management System — Authorized Personnel Only
+          Multi-Department Law Enforcement Platform — Authorized Personnel Only
         </p>
         <div className="mt-12 flex items-center gap-2 text-xs text-muted-foreground">
           <Shield className="w-4 h-4" />
@@ -109,10 +137,10 @@ const Auth = () => {
           <div className="lg:hidden flex flex-col items-center mb-8">
             <img 
               src={saspBadge} 
-              alt="SASP Detective Bureau" 
+              alt="State Case Management" 
               className="w-24 h-24 object-contain mb-4"
             />
-            <h1 className="text-xl font-bold text-foreground">SASP Detective Bureau</h1>
+            <h1 className="text-xl font-bold text-foreground">State Case Management</h1>
           </div>
 
           <div className="glass-panel p-8">
@@ -122,7 +150,7 @@ const Auth = () => {
             <p className="text-sm text-muted-foreground mb-6">
               {isLogin 
                 ? 'Enter your credentials to access case files' 
-                : 'Create an account to join the Detective Bureau'}
+                : 'Create an account to join your department'}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -140,6 +168,22 @@ const Auth = () => {
                       required
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="department">Department</Label>
+                    <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                      <SelectTrigger className="bg-muted border-border">
+                        <SelectValue placeholder="Select your department..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments?.map((dept) => (
+                          <SelectItem key={dept.id} value={dept.id}>
+                            {dept.name}
+                            {dept.division && ` - ${dept.division}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </>
               )}
 
@@ -148,7 +192,7 @@ const Auth = () => {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="detective@sasp.gov"
+                  placeholder="detective@state.gov"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="bg-muted border-border"
