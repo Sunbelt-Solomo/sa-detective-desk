@@ -17,7 +17,9 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
-  Settings
+  Settings,
+  Upload,
+  ImageIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -852,6 +854,66 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
   const [newRankName, setNewRankName] = useState('');
   const [isAddingDept, setIsAddingDept] = useState(false);
   const [newDept, setNewDept] = useState({ name: '', short_name: '', case_prefix: '', division: '' });
+  const [uploadingLogoFor, setUploadingLogoFor] = useState<string | null>(null);
+
+  // Upload logo mutation
+  const uploadLogoMutation = useMutation({
+    mutationFn: async ({ deptId, file }: { deptId: string; file: File }) => {
+      setUploadingLogoFor(deptId);
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${deptId}.${fileExt}`;
+      
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from('department-logos')
+        .upload(fileName, file, { upsert: true });
+      
+      if (uploadError) throw uploadError;
+      
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('department-logos')
+        .getPublicUrl(fileName);
+      
+      // Update department with logo URL
+      const { error: updateError } = await supabase
+        .from('departments')
+        .update({ logo_url: urlData.publicUrl })
+        .eq('id', deptId);
+      
+      if (updateError) throw updateError;
+      
+      return urlData.publicUrl;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-departments'] });
+      toast.success('Logo uploaded successfully');
+      setUploadingLogoFor(null);
+    },
+    onError: (error) => {
+      toast.error(`Failed to upload logo: ${error.message}`);
+      setUploadingLogoFor(null);
+    },
+  });
+
+  const handleLogoUpload = (deptId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image must be less than 2MB');
+      return;
+    }
+    
+    uploadLogoMutation.mutate({ deptId, file });
+  };
 
   // Fetch ranks for selected department
   const { data: deptRanks, isLoading: ranksLoading } = useQuery({
@@ -1139,8 +1201,35 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
               </div>
             ) : (
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Building2 className="w-6 h-6 text-primary" />
+                <div className="relative group/logo">
+                  {dept.logo_url ? (
+                    <img 
+                      src={dept.logo_url} 
+                      alt={`${dept.name} logo`}
+                      className="w-12 h-12 rounded-lg object-contain bg-muted flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-6 h-6 text-primary" />
+                    </div>
+                  )}
+                  <label 
+                    className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg opacity-0 group-hover/logo:opacity-100 transition-opacity cursor-pointer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleLogoUpload(dept.id, e)}
+                      disabled={uploadingLogoFor === dept.id}
+                    />
+                    {uploadingLogoFor === dept.id ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-white" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-white" />
+                    )}
+                  </label>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
