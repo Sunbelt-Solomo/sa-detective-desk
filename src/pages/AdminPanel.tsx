@@ -58,22 +58,18 @@ const AdminPanel = () => {
     enabled: isSystemAdmin,
   });
 
-  // Fetch department ranks
-  const { data: departmentRanks } = useQuery({
-    queryKey: ['department-ranks', profile?.department_id],
+  // Fetch ALL department ranks (for showing correct ranks per user)
+  const { data: allDepartmentRanks } = useQuery({
+    queryKey: ['all-department-ranks'],
     queryFn: async () => {
-      const deptId = profile?.department_id;
-      if (!deptId) return [];
-      
       const { data, error } = await supabase
         .from('department_ranks')
         .select('*')
-        .eq('department_id', deptId)
         .order('sort_order');
       if (error) throw error;
       return data;
     },
-    enabled: !!profile?.department_id,
+    enabled: isAdmin,
   });
 
   // Fetch all profiles with their roles
@@ -292,8 +288,9 @@ const AdminPanel = () => {
   const pendingUsers = users?.filter(u => u.isPending) || [];
   const approvedUsers = users?.filter(u => !u.isPending) || [];
 
-  // Get available rank options based on department
-  const rankOptions = departmentRanks?.map(r => r.rank_name) || [
+  // Create a map of department_id -> rank names
+  const ranksByDepartment: Record<string, string[]> = {};
+  const defaultRanks = [
     'Probationary Trooper',
     'Trooper',
     'Senior Trooper',
@@ -307,6 +304,15 @@ const AdminPanel = () => {
     'Lieutenant Colonel',
     'Colonel',
   ];
+  
+  if (allDepartmentRanks) {
+    allDepartmentRanks.forEach(rank => {
+      if (!ranksByDepartment[rank.department_id]) {
+        ranksByDepartment[rank.department_id] = [];
+      }
+      ranksByDepartment[rank.department_id].push(rank.rank_name);
+    });
+  }
 
   // All admins use the same role options (system_admin is not assignable)
   const availableRoleOptions = roleOptions;
@@ -355,7 +361,8 @@ const AdminPanel = () => {
               selectedRoles={selectedRoles}
               setSelectedRoles={setSelectedRoles}
               availableRoleOptions={availableRoleOptions}
-              rankOptions={rankOptions}
+              ranksByDepartment={ranksByDepartment}
+              defaultRanks={defaultRanks}
               handleApprove={handleApprove}
               assignRoleMutation={assignRoleMutation}
               updateRoleMutation={updateRoleMutation}
@@ -388,7 +395,8 @@ const AdminPanel = () => {
           selectedRoles={selectedRoles}
           setSelectedRoles={setSelectedRoles}
           availableRoleOptions={availableRoleOptions}
-          rankOptions={rankOptions}
+          ranksByDepartment={ranksByDepartment}
+          defaultRanks={defaultRanks}
           handleApprove={handleApprove}
           assignRoleMutation={assignRoleMutation}
           updateRoleMutation={updateRoleMutation}
@@ -419,7 +427,8 @@ interface UserManagementProps {
   selectedRoles: Record<string, AppRole>;
   setSelectedRoles: React.Dispatch<React.SetStateAction<Record<string, AppRole>>>;
   availableRoleOptions: typeof roleOptions;
-  rankOptions: string[];
+  ranksByDepartment: Record<string, string[]>;
+  defaultRanks: string[];
   handleApprove: (userId: string) => void;
   assignRoleMutation: any;
   updateRoleMutation: any;
@@ -445,7 +454,8 @@ function UserManagement({
   selectedRoles,
   setSelectedRoles,
   availableRoleOptions,
-  rankOptions,
+  ranksByDepartment,
+  defaultRanks,
   handleApprove,
   assignRoleMutation,
   updateRoleMutation,
@@ -635,7 +645,10 @@ function UserManagement({
                           }}
                           className="h-8 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full max-w-[140px]"
                         >
-                          {rankOptions.map(rank => (
+                          {(user.department_id && ranksByDepartment[user.department_id]?.length > 0 
+                            ? ranksByDepartment[user.department_id] 
+                            : defaultRanks
+                          ).map(rank => (
                             <option key={rank} value={rank}>
                               {rank}
                             </option>
@@ -781,7 +794,10 @@ function UserManagement({
                         }}
                         className="h-10 px-2 rounded-md bg-muted border border-border text-foreground text-xs w-full"
                       >
-                        {rankOptions.map(rank => (
+                        {(user.department_id && ranksByDepartment[user.department_id]?.length > 0 
+                          ? ranksByDepartment[user.department_id] 
+                          : defaultRanks
+                        ).map(rank => (
                           <option key={rank} value={rank}>
                             {rank}
                           </option>
