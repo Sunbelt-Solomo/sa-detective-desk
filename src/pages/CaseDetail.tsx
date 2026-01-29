@@ -372,7 +372,7 @@ const CaseDetailPage = () => {
                         {format(new Date(note.created_at), 'MMM d, yyyy HH:mm')}
                       </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-muted-foreground break-words">{note.content}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground break-words whitespace-pre-wrap">{note.content}</p>
                   </div>
                 ))}
               </div>
