@@ -10,11 +10,10 @@ const Offline = () => {
         className="w-32 h-32 object-contain mb-8 opacity-60"
       />
       <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-        System Offline
+        System Disabled
       </h1>
       <p className="text-sm sm:text-base text-muted-foreground max-w-md mb-6">
-        The Case Management System is currently undergoing scheduled maintenance. 
-        Please check back shortly.
+        The Case Management System has been disabled. Access is currently restricted.
       </p>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Shield className="w-4 h-4" />
