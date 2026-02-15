@@ -16,8 +16,12 @@ import PartyDetail from "./pages/PartyDetail";
 import Informants from "./pages/Informants";
 import InformantDetail from "./pages/InformantDetail";
 import NotFound from "./pages/NotFound";
+import Offline from "./pages/Offline";
 
 const queryClient = new QueryClient();
+
+// Set to true to redirect all users to the offline page
+const SYSTEM_OFFLINE = true;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -27,18 +31,23 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/pending" element={<Pending />} />
-            <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-            <Route path="/cases" element={<ProtectedRoute><Cases /></ProtectedRoute>} />
-            <Route path="/cases/new" element={<ProtectedRoute><NewCase /></ProtectedRoute>} />
-            <Route path="/cases/:id" element={<ProtectedRoute><CaseDetail /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
-            <Route path="/parties/:id" element={<ProtectedRoute><PartyDetail /></ProtectedRoute>} />
-            <Route path="/informants" element={<ProtectedRoute><Informants /></ProtectedRoute>} />
-            <Route path="/informants/:id" element={<ProtectedRoute><InformantDetail /></ProtectedRoute>} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
+            {SYSTEM_OFFLINE ? (
+              <Route path="*" element={<Offline />} />
+            ) : (
+              <>
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/pending" element={<Pending />} />
+                <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                <Route path="/cases" element={<ProtectedRoute><Cases /></ProtectedRoute>} />
+                <Route path="/cases/new" element={<ProtectedRoute><NewCase /></ProtectedRoute>} />
+                <Route path="/cases/:id" element={<ProtectedRoute><CaseDetail /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
+                <Route path="/parties/:id" element={<ProtectedRoute><PartyDetail /></ProtectedRoute>} />
+                <Route path="/informants" element={<ProtectedRoute><Informants /></ProtectedRoute>} />
+                <Route path="/informants/:id" element={<ProtectedRoute><InformantDetail /></ProtectedRoute>} />
+                <Route path="*" element={<NotFound />} />
+              </>
+            )}
           </Routes>
         </BrowserRouter>
       </AuthProvider>
