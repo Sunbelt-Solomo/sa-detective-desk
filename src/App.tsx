@@ -21,7 +21,7 @@ import Offline from "./pages/Offline";
 const queryClient = new QueryClient();
 
 // Set to true to redirect all users to the offline page
-const SYSTEM_OFFLINE = true;
+const SYSTEM_OFFLINE = false;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
