@@ -1,1 +1,4 @@
 project_id = "qqjcmcsgxsdhxnerfpvh"
+
+[functions.discord-auth]
+verify_jwt = false
