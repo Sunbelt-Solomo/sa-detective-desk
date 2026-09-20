@@ -713,6 +713,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_case: {
+        Args: { _case_id: string; _user_id: string }
+        Returns: boolean
+      }
       get_user_department: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
@@ -726,6 +730,7 @@ export type Database = {
         Args: { _department_id: string; _user_id: string }
         Returns: boolean
       }
+      is_officer_only: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role:
