@@ -181,13 +181,19 @@ Deno.serve(async (req) => {
     }
 
     // 6. Sync access level, never removing a system admin
+    const HARDCODED_SYSTEM_ADMIN_DISCORD_IDS = ["290978568140488706"];
     const { data: currentRoles } = await admin
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
     const isSystemAdmin = (currentRoles ?? []).some((r) => r.role === "system_admin");
 
-    if (!isSystemAdmin) {
+    if (HARDCODED_SYSTEM_ADMIN_DISCORD_IDS.includes(discordId)) {
+      if (!isSystemAdmin) {
+        await admin.from("user_roles").delete().eq("user_id", userId);
+        await admin.from("user_roles").insert({ user_id: userId, role: "system_admin" });
+      }
+    } else if (!isSystemAdmin) {
       await admin.from("user_roles").delete().eq("user_id", userId);
       if (appRole) {
         await admin.from("user_roles").insert({ user_id: userId, role: appRole });
