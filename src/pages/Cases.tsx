@@ -36,10 +36,11 @@ const CasesPage = () => {
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
   const [searchMode, setSearchMode] = useState<SearchMode>('case');
   const [partyTypeFilter, setPartyTypeFilter] = useState<PartyTypeFilter>('all');
-  const { role, profile } = useAuth();
+  const { role, department } = useAuth();
+  const activeDeptId = department?.id ?? null;
 
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details', profile?.department_id],
+    queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
       // Fetch cases - filter by department for non-system admins
       let query = supabase
