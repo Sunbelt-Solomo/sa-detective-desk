@@ -30,6 +30,8 @@ interface AuthContextType {
   profile: Profile | null;
   role: AppRole | null;
   department: Department | null;
+  activeDepartmentId: string | null;
+  setActiveDepartmentId: (id: string | null) => void;
   isAuthorized: boolean;
   isPending: boolean;
   loading: boolean;
@@ -47,6 +49,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<AppRole | null>(null);
   const [department, setDepartment] = useState<Department | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeDepartmentId, setActiveDepartmentIdState] = useState<string | null>(
+    () => localStorage.getItem('active_department_id')
+  );
+  const [activeDepartment, setActiveDepartment] = useState<Department | null>(null);
+
+  const setActiveDepartmentId = useCallback((id: string | null) => {
+    if (id) localStorage.setItem('active_department_id', id);
+    else localStorage.removeItem('active_department_id');
+    setActiveDepartmentIdState(id);
+  }, []);
+
+  useEffect(() => {
+    if (!activeDepartmentId) {
+      setActiveDepartment(null);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('departments')
+      .select('*')
+      .eq('id', activeDepartmentId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setActiveDepartment(data as Department | null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDepartmentId]);
 
   const fetchUserData = useCallback(async (userId: string) => {
     const [profileResult, roleResult] = await Promise.all([
@@ -192,7 +223,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session, 
       profile, 
       role,
-      department,
+      department: activeDepartment ?? department,
+      activeDepartmentId,
+      setActiveDepartmentId,
       isAuthorized, 
       isPending, 
       loading, 
