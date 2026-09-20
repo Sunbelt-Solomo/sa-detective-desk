@@ -34,6 +34,38 @@ const emptyForm = {
 export function DiscordRoleMappings() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [guildInput, setGuildInput] = useState('');
+  const [guildRoles, setGuildRoles] = useState<{ id: string; name: string }[]>([]);
+
+  const loadRoles = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('discord-auth', {
+        body: { action: 'guild_roles', guild_id: guildInput.trim() },
+      });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        let msg = error.message;
+        try {
+          const body = await ctx?.clone().json();
+          if (body?.error) msg = body.error;
+        } catch { /* ignore */ }
+        throw new Error(msg);
+      }
+      return data as { guild_id: string; guild_name: string | null; roles: { id: string; name: string }[] };
+    },
+    onSuccess: (data) => {
+      setGuildRoles(data.roles);
+      setForm((f) => ({
+        ...f,
+        guild_id: data.guild_id,
+        guild_name: data.guild_name ?? '',
+        discord_role_id: '',
+        discord_role_name: '',
+      }));
+      toast.success(`Loaded ${data.roles.length} roles from ${data.guild_name ?? 'the server'}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const { data: departments } = useQuery({
     queryKey: ['departments'],
