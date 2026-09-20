@@ -41,16 +41,38 @@ Deno.serve(async (req) => {
     const { action, code, redirect_uri, guild_id } = await req.json();
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
-    if (action === "guild_roles") {
-      // Only system admins may browse a server's roles
-      const authHeader = req.headers.get("Authorization") ?? "";
-      const token = authHeader.replace("Bearer ", "");
-      const { data: userData } = await admin.auth.getUser(token);
-      if (!userData?.user) return json({ error: "Not authenticated" }, 401);
-      const { data: isAdmin } = await admin.rpc("has_role", {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace("Bearer ", "");
+    const { data: userData } = await admin.auth.getUser(token);
+    let isAdmin = false;
+    if (userData?.user) {
+      const { data } = await admin.rpc("has_role", {
         _user_id: userData.user.id,
         _role: "system_admin",
       });
+      isAdmin = !!data;
+    }
+
+    if (action === "debug") {
+      if (!isAdmin) return json({ error: "Not allowed" }, 403);
+      const meRes = await fetch("https://discord.com/api/v10/users/@me", {
+        headers: { Authorization: `Bot ${BOT_TOKEN}` },
+      });
+      const me = meRes.ok ? await meRes.json() : null;
+      const guildsRes = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=200", {
+        headers: { Authorization: `Bot ${BOT_TOKEN}` },
+      });
+      const guilds = guildsRes.ok ? await guildsRes.json() : [];
+      return json({
+        bot_user: me ? { id: me.id, username: me.username } : null,
+        bot_client_id: CLIENT_ID,
+        guilds: Array.isArray(guilds) ? guilds.map((g: { id: string; name: string }) => ({ id: g.id, name: g.name })) : [],
+      });
+    }
+
+    if (action === "guild_roles") {
+      // Only system admins may browse a server's roles
+      if (!userData?.user) return json({ error: "Not authenticated" }, 401);
       if (!isAdmin) return json({ error: "Not allowed" }, 403);
 
       if (!guild_id || !/^\d{5,25}$/.test(String(guild_id))) {
