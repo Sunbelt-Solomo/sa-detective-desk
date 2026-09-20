@@ -12,6 +12,7 @@ import { UpdateCaseStatus } from '@/components/cases/UpdateCaseStatus';
 import { AssignOfficers } from '@/components/cases/AssignOfficers';
 import { ManagePartiesForm } from '@/components/cases/ManagePartiesForm';
 import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
+import { ManageCollaboratingDepartments } from '@/components/cases/ManageCollaboratingDepartments';
 import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
 import { ExportCaseReport } from '@/components/cases/ExportCaseReport';
 import { EvidenceTransferForm } from '@/components/cases/EvidenceTransferForm';
@@ -32,7 +33,8 @@ import {
   Settings,
   Radio,
   Activity,
-  ChevronDown
+  ChevronDown,
+  Building2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Database } from '@/integrations/supabase/types';
@@ -414,6 +416,17 @@ const CaseDetailPage = () => {
                 currentIncidents={caseData.cad_incident_numbers || []}
               />
             </div>
+          </CollapsibleSection>
+
+          {/* Collaborating Departments */}
+          <CollapsibleSection
+            icon={<Building2 className="w-5 h-5" />}
+            title="Collaborating Departments"
+          >
+            <ManageCollaboratingDepartments
+              caseId={id!}
+              ownerDepartmentId={caseData.department_id}
+            />
           </CollapsibleSection>
 
           {/* Assigned Officers */}

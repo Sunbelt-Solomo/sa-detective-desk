@@ -46,10 +46,21 @@ const CasesPage = () => {
         .from('cases')
         .select('*')
         .order('updated_at', { ascending: false });
-      
+
       if (role !== 'system_admin' && profile?.department_id) {
-        query = query.eq('department_id', profile.department_id);
+        // Include cases shared with this department for collaboration
+        const { data: collabs } = await supabase
+          .from('case_collaborating_departments')
+          .select('case_id')
+          .eq('department_id', profile.department_id);
+
+        const sharedIds = collabs?.map((c) => c.case_id) || [];
+
+        query = sharedIds.length
+          ? query.or(`department_id.eq.${profile.department_id},id.in.(${sharedIds.join(',')})`)
+          : query.eq('department_id', profile.department_id);
       }
+      
       
       const { data: casesData, error: casesError } = await query;
       

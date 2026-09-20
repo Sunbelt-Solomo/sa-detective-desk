@@ -81,6 +81,48 @@ export type Database = {
           },
         ]
       }
+      case_collaborating_departments: {
+        Row: {
+          added_at: string
+          added_by: string
+          case_id: string
+          department_id: string
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          added_at?: string
+          added_by: string
+          case_id: string
+          department_id: string
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          added_at?: string
+          added_by?: string
+          case_id?: string
+          department_id?: string
+          id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_collaborating_departments_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_collaborating_departments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       case_informants: {
         Row: {
           added_at: string
