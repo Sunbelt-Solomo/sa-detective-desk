@@ -36,10 +36,11 @@ const CasesPage = () => {
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
   const [searchMode, setSearchMode] = useState<SearchMode>('case');
   const [partyTypeFilter, setPartyTypeFilter] = useState<PartyTypeFilter>('all');
-  const { role, profile } = useAuth();
+  const { role, department } = useAuth();
+  const activeDeptId = department?.id ?? null;
 
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details', profile?.department_id],
+    queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
       // Fetch cases - filter by department for non-system admins
       let query = supabase
@@ -47,18 +48,20 @@ const CasesPage = () => {
         .select('*')
         .order('updated_at', { ascending: false });
 
-      if (role !== 'system_admin' && profile?.department_id) {
+      // Filter to the active department (top-right selection). System admins
+      // with no department selected see everything.
+      if (activeDeptId) {
         // Include cases shared with this department for collaboration
         const { data: collabs } = await supabase
           .from('case_collaborating_departments')
           .select('case_id')
-          .eq('department_id', profile.department_id);
+          .eq('department_id', activeDeptId);
 
         const sharedIds = collabs?.map((c) => c.case_id) || [];
 
         query = sharedIds.length
-          ? query.or(`department_id.eq.${profile.department_id},id.in.(${sharedIds.join(',')})`)
-          : query.eq('department_id', profile.department_id);
+          ? query.or(`department_id.eq.${activeDeptId},id.in.(${sharedIds.join(',')})`)
+          : query.eq('department_id', activeDeptId);
       }
       
       
