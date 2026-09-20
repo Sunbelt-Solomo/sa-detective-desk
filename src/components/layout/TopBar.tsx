@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export const DEFAULT_AGENCY_NAME = 'San Andreas Attorney General';
+export const DEFAULT_AGENCY_NAME = 'AG Office - Case Commander';
 
 export function TopBar() {
   const { department, role, activeDepartmentId, setActiveDepartmentId } = useAuth();
