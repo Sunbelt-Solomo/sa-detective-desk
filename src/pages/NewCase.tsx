@@ -309,7 +309,7 @@ export default function NewCase() {
             <Radio className="w-4 h-4" />
             CAD Incident Numbers
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">Link SonoranCAD incident references to this case</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">Link ImperialCAD incident references to this case</p>
           
           <div className="flex gap-2">
             <Input
