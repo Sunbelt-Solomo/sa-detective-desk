@@ -412,6 +412,53 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_role_mappings: {
+        Row: {
+          app_role: Database["public"]["Enums"]["app_role"] | null
+          created_at: string
+          department_id: string
+          discord_role_id: string
+          discord_role_name: string | null
+          guild_id: string
+          guild_name: string | null
+          id: string
+          priority: number
+          rank_name: string | null
+        }
+        Insert: {
+          app_role?: Database["public"]["Enums"]["app_role"] | null
+          created_at?: string
+          department_id: string
+          discord_role_id: string
+          discord_role_name?: string | null
+          guild_id: string
+          guild_name?: string | null
+          id?: string
+          priority?: number
+          rank_name?: string | null
+        }
+        Update: {
+          app_role?: Database["public"]["Enums"]["app_role"] | null
+          created_at?: string
+          department_id?: string
+          discord_role_id?: string
+          discord_role_name?: string | null
+          guild_id?: string
+          guild_name?: string | null
+          id?: string
+          priority?: number
+          rank_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discord_role_mappings_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       evidence: {
         Row: {
           case_id: string
@@ -557,6 +604,8 @@ export type Database = {
           created_at: string
           department: string
           department_id: string | null
+          discord_id: string | null
+          discord_username: string | null
           full_name: string
           id: string
           rank: string
@@ -568,6 +617,8 @@ export type Database = {
           created_at?: string
           department?: string
           department_id?: string | null
+          discord_id?: string | null
+          discord_username?: string | null
           full_name: string
           id?: string
           rank?: string
@@ -579,6 +630,8 @@ export type Database = {
           created_at?: string
           department?: string
           department_id?: string | null
+          discord_id?: string | null
+          discord_username?: string | null
           full_name?: string
           id?: string
           rank?: string
