@@ -10,6 +10,7 @@ import Cases from "./pages/Cases";
 import CaseDetail from "./pages/CaseDetail";
 import NewCase from "./pages/NewCase";
 import Auth from "./pages/Auth";
+import DiscordCallback from "./pages/DiscordCallback";
 import Pending from "./pages/Pending";
 import AdminPanel from "./pages/AdminPanel";
 import PartyDetail from "./pages/PartyDetail";
