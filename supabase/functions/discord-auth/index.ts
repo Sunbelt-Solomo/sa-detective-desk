@@ -38,8 +38,65 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { action, code, redirect_uri } = await req.json();
+    const { action, code, redirect_uri, guild_id } = await req.json();
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+
+    if (action === "guild_roles") {
+      // Only system admins may browse a server's roles
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const token = authHeader.replace("Bearer ", "");
+      const { data: userData } = await admin.auth.getUser(token);
+      if (!userData?.user) return json({ error: "Not authenticated" }, 401);
+      const { data: isAdmin } = await admin.rpc("has_role", {
+        _user_id: userData.user.id,
+        _role: "system_admin",
+      });
+      if (!isAdmin) return json({ error: "Not allowed" }, 403);
+
+      if (!guild_id || !/^\d{5,25}$/.test(String(guild_id))) {
+        return json({ error: "Enter a valid Discord server ID." }, 400);
+      }
+
+      const [guildRes, rolesRes] = await Promise.all([
+        fetch(`https://discord.com/api/v10/guilds/${guild_id}`, {
+          headers: { Authorization: `Bot ${BOT_TOKEN}` },
+        }),
+        fetch(`https://discord.com/api/v10/guilds/${guild_id}/roles`, {
+          headers: { Authorization: `Bot ${BOT_TOKEN}` },
+        }),
+      ]);
+
+      if (!rolesRes.ok) {
+        const detail = await rolesRes.text();
+        console.error("guild roles failed", rolesRes.status, detail);
+        return json(
+          {
+            error:
+              rolesRes.status === 404 || rolesRes.status === 403
+                ? "The bot is not in that server. Invite it first, then try again."
+                : "Could not read that server's roles.",
+          },
+          400,
+        );
+      }
+
+      const guild = guildRes.ok ? await guildRes.json() : null;
+      const roles = (await rolesRes.json()) as Array<{
+        id: string;
+        name: string;
+        position: number;
+        managed: boolean;
+      }>;
+
+      return json({
+        guild_id: String(guild_id),
+        guild_name: guild?.name ?? null,
+        roles: roles
+          .filter((r) => r.name !== "@everyone" && !r.managed)
+          .sort((a, b) => b.position - a.position)
+          .map((r) => ({ id: r.id, name: r.name })),
+      });
+    }
 
     if (action === "authorize_url") {
       const url = new URL("https://discord.com/api/oauth2/authorize");
