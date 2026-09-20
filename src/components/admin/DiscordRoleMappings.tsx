@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Trash2, Plus, Loader2 } from 'lucide-react';
+import { Trash2, Plus, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Database } from '@/integrations/supabase/types';
 
@@ -34,6 +34,38 @@ const emptyForm = {
 export function DiscordRoleMappings() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [guildInput, setGuildInput] = useState('');
+  const [guildRoles, setGuildRoles] = useState<{ id: string; name: string }[]>([]);
+
+  const loadRoles = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('discord-auth', {
+        body: { action: 'guild_roles', guild_id: guildInput.trim() },
+      });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        let msg = error.message;
+        try {
+          const body = await ctx?.clone().json();
+          if (body?.error) msg = body.error;
+        } catch { /* ignore */ }
+        throw new Error(msg);
+      }
+      return data as { guild_id: string; guild_name: string | null; roles: { id: string; name: string }[] };
+    },
+    onSuccess: (data) => {
+      setGuildRoles(data.roles);
+      setForm((f) => ({
+        ...f,
+        guild_id: data.guild_id,
+        guild_name: data.guild_name ?? '',
+        discord_role_id: '',
+        discord_role_name: '',
+      }));
+      toast.success(`Loaded ${data.roles.length} roles from ${data.guild_name ?? 'the server'}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const { data: departments } = useQuery({
     queryKey: ['departments'],
@@ -86,7 +118,11 @@ export function DiscordRoleMappings() {
     },
     onSuccess: () => {
       toast.success('Discord role linked');
-      setForm(emptyForm);
+      setForm((f) => ({
+        ...emptyForm,
+        guild_id: f.guild_id,
+        guild_name: f.guild_name,
+      }));
       queryClient.invalidateQueries({ queryKey: ['discord-role-mappings'] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -157,44 +193,65 @@ export function DiscordRoleMappings() {
             </Select>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 md:col-span-2">
             <Label>Discord server ID</Label>
-            <Input
-              className="bg-muted border-border"
-              placeholder="1234567890123456789"
-              value={form.guild_id}
-              onChange={(e) => setForm({ ...form, guild_id: e.target.value })}
-            />
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                className="bg-muted border-border"
+                placeholder="Paste the server ID, then load its roles"
+                value={guildInput}
+                onChange={(e) => setGuildInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && guildInput.trim()) loadRoles.mutate();
+                }}
+              />
+              <Button
+                variant="secondary"
+                className="gap-2 min-h-[44px] shrink-0"
+                disabled={!guildInput.trim() || loadRoles.isPending}
+                onClick={() => loadRoles.mutate()}
+              >
+                {loadRoles.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4" />
+                )}
+                Load roles
+              </Button>
+            </div>
+            {form.guild_id && (
+              <p className="text-xs text-muted-foreground">
+                Connected to {form.guild_name || form.guild_id} — {guildRoles.length} roles found.
+              </p>
+            )}
           </div>
 
-          <div className="space-y-2">
-            <Label>Server name (label only)</Label>
-            <Input
-              className="bg-muted border-border"
-              placeholder="SASP Discord"
-              value={form.guild_name}
-              onChange={(e) => setForm({ ...form, guild_name: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Discord role ID</Label>
-            <Input
-              className="bg-muted border-border"
-              placeholder="9876543210987654321"
+          <div className="space-y-2 md:col-span-2">
+            <Label>Discord role</Label>
+            <Select
               value={form.discord_role_id}
-              onChange={(e) => setForm({ ...form, discord_role_id: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Role name (label only)</Label>
-            <Input
-              className="bg-muted border-border"
-              placeholder="Detective"
-              value={form.discord_role_name}
-              onChange={(e) => setForm({ ...form, discord_role_name: e.target.value })}
-            />
+              onValueChange={(v) =>
+                setForm({
+                  ...form,
+                  discord_role_id: v,
+                  discord_role_name: guildRoles.find((r) => r.id === v)?.name ?? '',
+                })
+              }
+              disabled={!guildRoles.length}
+            >
+              <SelectTrigger className="bg-muted border-border">
+                <SelectValue
+                  placeholder={guildRoles.length ? 'Select a role...' : 'Load a server first'}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {guildRoles.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
