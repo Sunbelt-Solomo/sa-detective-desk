@@ -65,7 +65,7 @@ export default function NewCase() {
     location: '',
     suspects: [],
     victims: [],
-    lead_detective_id: user?.id || null,
+    lead_detective_id: role === 'officer' ? null : user?.id || null,
     cad_incident_numbers: [],
   });
   
