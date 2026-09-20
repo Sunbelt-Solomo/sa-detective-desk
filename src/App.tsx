@@ -37,6 +37,7 @@ const App = () => (
             ) : (
               <>
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/auth/discord/callback" element={<DiscordCallback />} />
                 <Route path="/pending" element={<Pending />} />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/cases" element={<ProtectedRoute><Cases /></ProtectedRoute>} />
