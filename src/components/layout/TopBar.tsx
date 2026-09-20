@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Check, ChevronDown, Landmark } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,20 +17,39 @@ export const DEFAULT_AGENCY_NAME = 'AG Office - Case Commander';
 
 export function TopBar() {
   const { department, role, activeDepartmentId, setActiveDepartmentId } = useAuth();
-  const canSwitch = role === 'system_admin';
+  const isSystemAdmin = role === 'system_admin';
 
   const { data: departments } = useQuery({
-    queryKey: ['switcher-departments'],
+    queryKey: ['switcher-departments', role, department?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('departments')
         .select('id, name, short_name, logo_url')
         .order('name');
+      // Non-system-admins only see departments they belong to
+      if (!isSystemAdmin) {
+        if (!department?.id) return [];
+        query = query.eq('id', department.id);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
-    enabled: canSwitch,
   });
+
+  const canSwitch = isSystemAdmin || (departments?.length ?? 0) > 0;
+
+  // Clear a stale selection if the user no longer has access to that department
+  useEffect(() => {
+    if (
+      !isSystemAdmin &&
+      activeDepartmentId &&
+      departments &&
+      !departments.some((d) => d.id === activeDepartmentId)
+    ) {
+      setActiveDepartmentId(null);
+    }
+  }, [isSystemAdmin, activeDepartmentId, departments, setActiveDepartmentId]);
 
   const label = department?.name ?? DEFAULT_AGENCY_NAME;
 
@@ -66,14 +86,16 @@ export function TopBar() {
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuLabel>Switch department</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="gap-2 min-h-[44px]"
-              onClick={() => setActiveDepartmentId(null)}
-            >
-              <Landmark className="w-4 h-4 text-primary" />
-              <span className="flex-1">{DEFAULT_AGENCY_NAME}</span>
-              {!activeDepartmentId && <Check className="w-4 h-4 text-primary" />}
-            </DropdownMenuItem>
+            {isSystemAdmin && (
+              <DropdownMenuItem
+                className="gap-2 min-h-[44px]"
+                onClick={() => setActiveDepartmentId(null)}
+              >
+                <Landmark className="w-4 h-4 text-primary" />
+                <span className="flex-1">{DEFAULT_AGENCY_NAME}</span>
+                {!activeDepartmentId && <Check className="w-4 h-4 text-primary" />}
+              </DropdownMenuItem>
+            )}
             {departments?.map((d) => (
               <DropdownMenuItem
                 key={d.id}
