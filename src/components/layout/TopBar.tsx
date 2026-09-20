@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Check, ChevronDown, Landmark } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
