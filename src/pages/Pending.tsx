@@ -30,7 +30,7 @@ const Pending = () => {
       <div className="max-w-md w-full text-center">
         <img 
           src={saspBadge} 
-          alt="SASP Detective Bureau" 
+          alt="AG Office - Case Commander" 
           className="w-32 h-32 object-contain mx-auto mb-6 opacity-50"
         />
         
