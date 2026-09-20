@@ -118,7 +118,11 @@ export function DiscordRoleMappings() {
     },
     onSuccess: () => {
       toast.success('Discord role linked');
-      setForm(emptyForm);
+      setForm((f) => ({
+        ...emptyForm,
+        guild_id: f.guild_id,
+        guild_name: f.guild_name,
+      }));
       queryClient.invalidateQueries({ queryKey: ['discord-role-mappings'] });
     },
     onError: (e: Error) => toast.error(e.message),
