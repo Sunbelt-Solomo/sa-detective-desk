@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DiscordRoleMappings } from '@/components/admin/DiscordRoleMappings';
 import { toast } from 'sonner';
 import { Database } from '@/integrations/supabase/types';
 
@@ -350,6 +351,10 @@ const AdminPanel = () => {
               <Building2 className="w-4 h-4" />
               Departments
             </TabsTrigger>
+            <TabsTrigger value="discord" className="gap-2">
+              <Shield className="w-4 h-4" />
+              Discord Roles
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users">
@@ -384,6 +389,10 @@ const AdminPanel = () => {
 
           <TabsContent value="departments">
             <DepartmentManagement departments={departments} />
+          </TabsContent>
+
+          <TabsContent value="discord">
+            <DiscordRoleMappings />
           </TabsContent>
         </Tabs>
       ) : (
