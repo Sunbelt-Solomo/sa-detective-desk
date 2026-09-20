@@ -14,6 +14,7 @@ import {
   Building2,
 } from 'lucide-react';
 import saspBadge from '@/assets/sasp-badge.png';
+import { DEFAULT_AGENCY_NAME } from './TopBar';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -38,9 +39,9 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
   };
 
   // Get display info based on department
-  const departmentName = department?.name || 'San Andreas State Police';
-  const divisionName = department?.division || 'Detective Bureau';
-  const shortName = department?.short_name || 'SASP';
+  const departmentName = department?.name || DEFAULT_AGENCY_NAME;
+  const divisionName = department?.division || (department ? '' : 'Case Management');
+  const shortName = department?.short_name || 'SAAG';
 
   return (
     <>
@@ -118,7 +119,7 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
           <>
             <div className="pt-4 pb-2">
               <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Administration
+                Department Administration
               </p>
             </div>
             <Link
@@ -137,6 +138,12 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
               User Management
             </Link>
             {isSystemAdmin && (
+              <>
+                <div className="pt-4 pb-2">
+                  <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    System Administration
+                  </p>
+                </div>
               <Link
                 to="/admin?tab=departments"
                 onClick={handleClick}
@@ -149,6 +156,7 @@ function SidebarContent({ onLinkClick }: { onLinkClick?: () => void }) {
                 <Building2 className="w-5 h-5" />
                 Departments
               </Link>
+              </>
             )}
           </>
         )}
@@ -176,8 +184,8 @@ export function Sidebar() {
   const [open, setOpen] = useState(false);
   const { department } = useAuth();
   
-  const shortName = department?.short_name || 'SASP';
-  const divisionName = department?.division || 'Detective Bureau';
+  const shortName = department?.short_name || 'SAAG';
+  const divisionName = department?.division || DEFAULT_AGENCY_NAME;
 
   return (
     <>
