@@ -38,6 +38,18 @@ export function TopBar() {
 
   const canSwitch = isSystemAdmin || (departments?.length ?? 0) > 0;
 
+  // Clear a stale selection if the user no longer has access to that department
+  useEffect(() => {
+    if (
+      !isSystemAdmin &&
+      activeDepartmentId &&
+      departments &&
+      !departments.some((d) => d.id === activeDepartmentId)
+    ) {
+      setActiveDepartmentId(null);
+    }
+  }, [isSystemAdmin, activeDepartmentId, departments, setActiveDepartmentId]);
+
   const label = department?.name ?? DEFAULT_AGENCY_NAME;
 
   const badge = (
