@@ -16,20 +16,27 @@ export const DEFAULT_AGENCY_NAME = 'AG Office - Case Commander';
 
 export function TopBar() {
   const { department, role, activeDepartmentId, setActiveDepartmentId } = useAuth();
-  const canSwitch = role === 'system_admin';
+  const isSystemAdmin = role === 'system_admin';
 
   const { data: departments } = useQuery({
-    queryKey: ['switcher-departments'],
+    queryKey: ['switcher-departments', role, department?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('departments')
         .select('id, name, short_name, logo_url')
         .order('name');
+      // Non-system-admins only see departments they belong to
+      if (!isSystemAdmin) {
+        if (!department?.id) return [];
+        query = query.eq('id', department.id);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
-    enabled: canSwitch,
   });
+
+  const canSwitch = isSystemAdmin || (departments?.length ?? 0) > 0;
 
   const label = department?.name ?? DEFAULT_AGENCY_NAME;
 
