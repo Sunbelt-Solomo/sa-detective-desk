@@ -73,14 +73,16 @@ export function TopBar() {
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuLabel>Switch department</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="gap-2 min-h-[44px]"
-              onClick={() => setActiveDepartmentId(null)}
-            >
-              <Landmark className="w-4 h-4 text-primary" />
-              <span className="flex-1">{DEFAULT_AGENCY_NAME}</span>
-              {!activeDepartmentId && <Check className="w-4 h-4 text-primary" />}
-            </DropdownMenuItem>
+            {isSystemAdmin && (
+              <DropdownMenuItem
+                className="gap-2 min-h-[44px]"
+                onClick={() => setActiveDepartmentId(null)}
+              >
+                <Landmark className="w-4 h-4 text-primary" />
+                <span className="flex-1">{DEFAULT_AGENCY_NAME}</span>
+                {!activeDepartmentId && <Check className="w-4 h-4 text-primary" />}
+              </DropdownMenuItem>
+            )}
             {departments?.map((d) => (
               <DropdownMenuItem
                 key={d.id}
