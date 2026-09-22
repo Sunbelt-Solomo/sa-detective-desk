@@ -157,6 +157,7 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
   doc.setFont('helvetica', 'normal');
 
   const details = [
+    ['Department:', caseData.departmentName || 'Not specified'],
     ['Lead Detective:', caseData.leadDetective],
     ['Location:', caseData.location || 'Not specified'],
     ['Opened:', format(new Date(caseData.created_at), 'MMMM d, yyyy HH:mm')],
