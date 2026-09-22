@@ -42,7 +42,9 @@ export default function NewCase() {
   const { user, role, profile, department } = useAuth();
   
   // Check if user can assign lead detective to others
-  const canAssignLead = role === 'admin' || role === 'lead_detective';
+  const canAssignLead = role === 'admin' || role === 'lead_detective' || role === 'system_admin';
+  // Officers can't take a case as lead; everyone else is auto-assigned
+  const isOfficerOnly = role === 'officer';
   
   // Fetch officers for the lead detective dropdown
   const { data: officers } = useQuery({
