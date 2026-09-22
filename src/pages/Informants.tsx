@@ -97,7 +97,7 @@ function AddInformantDialog() {
   const [reliabilityRating, setReliabilityRating] = useState<string>('');
   const [handlerId, setHandlerId] = useState<string>('');
   
-  const { user } = useAuth();
+  const { user, department, profile } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: officers } = useQuery({
@@ -125,6 +125,7 @@ function AddInformantDialog() {
         reliability_rating: reliabilityRating ? parseInt(reliabilityRating) : null,
         handler_id: handlerId || null,
         created_by: user.id,
+        department_id: department?.id ?? profile?.department_id ?? null,
       });
       
       if (error) throw error;
@@ -275,20 +276,22 @@ function AddInformantDialog() {
 export default function InformantsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const { role, profile } = useAuth();
+  const { role, profile, department } = useAuth();
+  const activeDeptId = department?.id ?? null;
 
   const { data: informants, isLoading } = useQuery({
-    queryKey: ['informants', profile?.department_id],
+    queryKey: ['informants', activeDeptId, role],
     queryFn: async () => {
       let query = supabase
         .from('confidential_informants')
         .select('*')
         .order('created_at', { ascending: false });
-      
-      // Filter by department for non-system admins
-      if (role !== 'system_admin' && profile?.department_id) {
-        query = query.eq('department_id', profile.department_id);
+
+      // Filter to the currently selected department
+      if (activeDeptId) {
+        query = query.eq('department_id', activeDeptId);
       }
+      
       
       const { data: informantsData, error } = await query;
       

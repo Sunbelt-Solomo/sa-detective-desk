@@ -16,20 +16,23 @@ import {
 export const DEFAULT_AGENCY_NAME = 'AG Office - Case Commander';
 
 export function TopBar() {
-  const { department, role, activeDepartmentId, setActiveDepartmentId } = useAuth();
+  const { department, profile, role, activeDepartmentId, setActiveDepartmentId } = useAuth();
   const isSystemAdmin = role === 'system_admin';
+  // The user's real (home) department comes from their profile, never from the
+  // current selection — otherwise a stale selection keeps validating itself.
+  const homeDepartmentId = profile?.department_id ?? null;
 
   const { data: departments } = useQuery({
-    queryKey: ['switcher-departments', role, department?.id],
+    queryKey: ['switcher-departments', role, homeDepartmentId],
     queryFn: async () => {
       let query = supabase
         .from('departments')
         .select('id, name, short_name, logo_url')
         .order('name');
-      // Non-system-admins only see departments they belong to
+      // Non-system-admins only see the department they belong to
       if (!isSystemAdmin) {
-        if (!department?.id) return [];
-        query = query.eq('id', department.id);
+        if (!homeDepartmentId) return [];
+        query = query.eq('id', homeDepartmentId);
       }
       const { data, error } = await query;
       if (error) throw error;
@@ -41,15 +44,11 @@ export function TopBar() {
 
   // Clear a stale selection if the user no longer has access to that department
   useEffect(() => {
-    if (
-      !isSystemAdmin &&
-      activeDepartmentId &&
-      departments &&
-      !departments.some((d) => d.id === activeDepartmentId)
-    ) {
-      setActiveDepartmentId(null);
+    if (isSystemAdmin || !activeDepartmentId) return;
+    if (activeDepartmentId !== homeDepartmentId) {
+      setActiveDepartmentId(homeDepartmentId);
     }
-  }, [isSystemAdmin, activeDepartmentId, departments, setActiveDepartmentId]);
+  }, [isSystemAdmin, activeDepartmentId, homeDepartmentId, setActiveDepartmentId]);
 
   const label = department?.name ?? DEFAULT_AGENCY_NAME;
 

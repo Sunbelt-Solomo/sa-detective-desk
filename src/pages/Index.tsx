@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { DEFAULT_AGENCY_NAME } from '@/components/layout/TopBar';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { CaseCard } from '@/components/cases/CaseCard';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,19 +22,20 @@ import { Link } from 'react-router-dom';
 
 const Index = () => {
   const { role, profile, department } = useAuth();
+  const activeDeptId = department?.id ?? null;
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details', profile?.department_id],
+    queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
-      // Fetch cases - filter by department for non-system admins
+      // Fetch cases - filter by the currently selected department
       let query = supabase
         .from('cases')
         .select('*')
         .order('updated_at', { ascending: false });
-      
-      // Filter by department unless system admin
-      if (role !== 'system_admin' && profile?.department_id) {
-        query = query.eq('department_id', profile.department_id);
+
+      if (activeDeptId) {
+        query = query.eq('department_id', activeDeptId);
       }
+      
       
       const { data: casesData, error: casesError } = await query;
       
@@ -77,8 +79,8 @@ const Index = () => {
   const coldCases = cases?.filter(c => c.status === 'cold') || [];
   const recentCases = cases?.slice(0, 4) || [];
 
-  const departmentName = department?.name || 'San Andreas State Police';
-  const divisionName = department?.division || 'Detective Bureau';
+  const departmentName = department?.name || DEFAULT_AGENCY_NAME;
+  const divisionName = department?.division || '';
 
   return (
     <MainLayout>
