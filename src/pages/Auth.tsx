@@ -4,7 +4,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Shield, Loader2 } from 'lucide-react';
-import saspBadge from '@/assets/sasp-badge.png';
+import viceValleyLogoAsset from '@/assets/vice-valley-logo.png.asset.json';
+const saspBadge = viceValleyLogoAsset.url;
 import { toast } from 'sonner';
 
 const Auth = () => {
@@ -50,11 +51,11 @@ const Auth = () => {
       <div className="hidden lg:flex lg:w-1/2 bg-sidebar border-r border-sidebar-border flex-col items-center justify-center p-12">
         <img
           src={saspBadge}
-          alt="State Case Management"
+          alt="Vice Valley Roleplay"
           className="w-48 h-48 object-contain mb-8"
         />
         <h1 className="text-2xl font-bold text-foreground text-center mb-2">
-          San Andreas State
+          Vice Valley Roleplay
         </h1>
         <p className="text-lg text-primary font-medium mb-4">Case Management System</p>
         <p className="text-sm text-muted-foreground text-center max-w-sm">
@@ -72,10 +73,10 @@ const Auth = () => {
           <div className="lg:hidden flex flex-col items-center mb-8">
             <img
               src={saspBadge}
-              alt="State Case Management"
+              alt="Vice Valley Roleplay"
               className="w-24 h-24 object-contain mb-4"
             />
-            <h1 className="text-xl font-bold text-foreground">State Case Management</h1>
+            <h1 className="text-xl font-bold text-foreground">Vice Valley Roleplay</h1>
           </div>
 
           <div className="glass-panel p-8">
