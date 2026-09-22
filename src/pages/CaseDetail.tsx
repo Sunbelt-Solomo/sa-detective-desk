@@ -15,6 +15,7 @@ import { ManageCadIncidents } from '@/components/cases/ManageCadIncidents';
 import { ManageCollaboratingDepartments } from '@/components/cases/ManageCollaboratingDepartments';
 import { CaseActivityTimeline } from '@/components/cases/CaseActivityTimeline';
 import { ExportCaseReport } from '@/components/cases/ExportCaseReport';
+import { DeleteCaseButton } from '@/components/cases/DeleteCaseButton';
 import { EvidenceTransferForm } from '@/components/cases/EvidenceTransferForm';
 import { ChainOfCustody } from '@/components/cases/ChainOfCustody';
 import { LightboxTrigger } from '@/components/ui/image-lightbox';
@@ -233,6 +234,7 @@ const CaseDetailPage = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <ExportCaseReport caseId={id!} caseData={caseData} />
+              <DeleteCaseButton caseId={id!} caseNumber={caseData.case_number} />
               {caseData.status === 'active' && (
                 <div className="px-3 py-1.5 sm:px-4 sm:py-2 bg-warning/10 border border-warning/30 rounded-lg">
                   <p className="text-[10px] sm:text-xs text-warning font-medium uppercase tracking-wider">Active</p>
