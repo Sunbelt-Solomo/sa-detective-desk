@@ -734,6 +734,41 @@ export type Database = {
           },
         ]
       }
+      user_department_badges: {
+        Row: {
+          badge_number: string
+          created_at: string
+          department_id: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          badge_number: string
+          created_at?: string
+          department_id: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_number?: string
+          created_at?: string
+          department_id?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_department_badges_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
