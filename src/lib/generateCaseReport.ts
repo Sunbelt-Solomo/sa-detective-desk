@@ -172,6 +172,19 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
     details.push(['Assigned Officers:', caseData.assignedOfficers.join(', ')]);
   }
 
+  if (caseData.suspects && caseData.suspects.length > 0) {
+    details.push(['Suspects:', caseData.suspects.join(', ')]);
+  }
+
+  if (caseData.victims && caseData.victims.length > 0) {
+    details.push(['Victims:', caseData.victims.join(', ')]);
+  }
+
+  if (caseData.persons_of_interest && caseData.persons_of_interest.length > 0) {
+    details.push(['Persons of Interest:', caseData.persons_of_interest.join(', ')]);
+  }
+
+
   details.forEach(([label, value]) => {
     doc.setFont('helvetica', 'bold');
     doc.text(label, 14, yPos);
