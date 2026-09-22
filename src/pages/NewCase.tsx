@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -42,7 +42,9 @@ export default function NewCase() {
   const { user, role, profile, department } = useAuth();
   
   // Check if user can assign lead detective to others
-  const canAssignLead = role === 'admin' || role === 'lead_detective';
+  const canAssignLead = role === 'admin' || role === 'lead_detective' || role === 'system_admin';
+  // Officers can't take a case as lead; everyone else is auto-assigned
+  const isOfficerOnly = role === 'officer';
   
   // Fetch officers for the lead detective dropdown
   const { data: officers } = useQuery({
@@ -76,6 +78,15 @@ export default function NewCase() {
   const [newPoi, setNewPoi] = useState('');
   const [newCadIncident, setNewCadIncident] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Auth loads after first render: auto-assign the creator as lead unless they're an officer
+  useEffect(() => {
+    if (!user || canAssignLead) return;
+    setFormData((prev) => ({
+      ...prev,
+      lead_detective_id: isOfficerOnly ? null : user.id,
+    }));
+  }, [user, role, canAssignLead, isOfficerOnly]);
 
   const createCaseMutation = useMutation({
     mutationFn: async (data: CaseFormData) => {
@@ -313,7 +324,14 @@ export default function NewCase() {
             ) : (
               <div className="flex items-center gap-2 px-3 py-3 sm:py-2 rounded-md bg-muted border border-input text-sm">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Unassigned — a detective will be assigned</span>
+                {isOfficerOnly ? (
+                  <span className="text-muted-foreground">Unassigned — a detective will be assigned</span>
+                ) : (
+                  <span className="text-foreground">
+                    {profile?.full_name || 'You'}{' '}
+                    <span className="text-muted-foreground">(Auto-assigned)</span>
+                  </span>
+                )}
               </div>
             )}
           </div>
