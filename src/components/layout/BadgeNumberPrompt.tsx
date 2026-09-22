@@ -79,7 +79,7 @@ export function BadgeNumberPrompt() {
 
   return (
     <Dialog open>
-      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()} hideClose>
+      <DialogContent className="sm:max-w-md [&>button]:hidden" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BadgeCheck className="h-5 w-5 text-primary" />
