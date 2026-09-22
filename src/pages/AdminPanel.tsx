@@ -910,8 +910,9 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
       
       return urlData.publicUrl;
     },
-    onSuccess: () => {
+    onSuccess: (publicUrl) => {
       queryClient.invalidateQueries({ queryKey: ['admin-departments'] });
+      setEditingDept((prev: any) => (prev ? { ...prev, logo_url: `${publicUrl}?t=${Date.now()}` } : prev));
       toast.success('Logo uploaded successfully');
       setUploadingLogoFor(null);
     },
