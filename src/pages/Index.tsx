@@ -21,8 +21,9 @@ import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Index = () => {
-  const { role, profile, department } = useAuth();
+  const { role, profile, department, user } = useAuth();
   const activeDeptId = department?.id ?? null;
+  const isDetectiveOrAbove = ['detective', 'lead_detective', 'admin', 'system_admin'].includes(role ?? '');
   const { data: cases, isLoading } = useQuery({
     queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
