@@ -73,7 +73,7 @@ const Auth = () => {
           <div className="lg:hidden flex flex-col items-center mb-8">
             <img
               src={saspBadge}
-              alt="State Case Management"
+              alt="Vice Valley Roleplay"
               className="w-24 h-24 object-contain mb-4"
             />
             <h1 className="text-xl font-bold text-foreground">Vice Valley Roleplay</h1>
