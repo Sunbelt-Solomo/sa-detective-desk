@@ -30,6 +30,7 @@ const caseSchema = z.object({
   location: z.string().trim().max(500, 'Location must be less than 500 characters').optional(),
   suspects: z.array(z.string().trim().max(200)).max(50, 'Maximum 50 suspects allowed'),
   victims: z.array(z.string().trim().max(200)).max(50, 'Maximum 50 victims allowed'),
+  persons_of_interest: z.array(z.string().trim().max(200)).max(50, 'Maximum 50 persons of interest allowed'),
   lead_detective_id: z.string().uuid().nullable(),
   cad_incident_numbers: z.array(z.string().trim().max(50)).max(20, 'Maximum 20 CAD incidents allowed'),
 });
