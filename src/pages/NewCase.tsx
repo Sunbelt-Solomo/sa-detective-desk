@@ -313,8 +313,7 @@ export default function NewCase() {
             ) : (
               <div className="flex items-center gap-2 px-3 py-3 sm:py-2 rounded-md bg-muted border border-input text-sm">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span>{currentUserName}</span>
-                <span className="text-xs text-muted-foreground ml-auto">(Auto-assigned)</span>
+                <span className="text-muted-foreground">Unassigned — a detective will be assigned</span>
               </div>
             )}
           </div>
