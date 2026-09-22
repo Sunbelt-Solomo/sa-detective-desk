@@ -97,7 +97,7 @@ function AddInformantDialog() {
   const [reliabilityRating, setReliabilityRating] = useState<string>('');
   const [handlerId, setHandlerId] = useState<string>('');
   
-  const { user } = useAuth();
+  const { user, department, profile } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: officers } = useQuery({
@@ -125,6 +125,7 @@ function AddInformantDialog() {
         reliability_rating: reliabilityRating ? parseInt(reliabilityRating) : null,
         handler_id: handlerId || null,
         created_by: user.id,
+        department_id: department?.id ?? profile?.department_id ?? null,
       });
       
       if (error) throw error;
