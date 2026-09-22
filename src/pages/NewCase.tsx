@@ -313,7 +313,14 @@ export default function NewCase() {
             ) : (
               <div className="flex items-center gap-2 px-3 py-3 sm:py-2 rounded-md bg-muted border border-input text-sm">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Unassigned — a detective will be assigned</span>
+                {isOfficerOnly ? (
+                  <span className="text-muted-foreground">Unassigned — a detective will be assigned</span>
+                ) : (
+                  <span className="text-foreground">
+                    {profile?.full_name || 'You'}{' '}
+                    <span className="text-muted-foreground">(Auto-assigned)</span>
+                  </span>
+                )}
               </div>
             )}
           </div>
