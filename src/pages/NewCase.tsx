@@ -160,6 +160,19 @@ export default function NewCase() {
     setFormData({ ...formData, victims: formData.victims.filter(v => v !== victim) });
   };
 
+  const addPoi = () => {
+    const trimmed = newPoi.trim();
+    if (trimmed && !formData.persons_of_interest.includes(trimmed)) {
+      setFormData({ ...formData, persons_of_interest: [...formData.persons_of_interest, trimmed] });
+      setNewPoi('');
+    }
+  };
+
+  const removePoi = (poi: string) => {
+    setFormData({ ...formData, persons_of_interest: formData.persons_of_interest.filter(p => p !== poi) });
+  };
+
+
   const addCadIncident = () => {
     const trimmed = newCadIncident.trim();
     if (trimmed && !formData.cad_incident_numbers.includes(trimmed)) {
