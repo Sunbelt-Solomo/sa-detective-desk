@@ -1,0 +1,3 @@
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, app_role), public.is_authorized_personnel(uuid), public.is_officer_only(uuid), public.can_view_case(uuid, uuid), public.get_user_department(uuid), public.is_department_admin(uuid, uuid), public.is_global_admin(uuid), public.user_can_access_department(uuid, uuid) TO authenticated, service_role;
