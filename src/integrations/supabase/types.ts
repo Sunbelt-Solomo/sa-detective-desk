@@ -457,6 +457,47 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_notification_settings: {
+        Row: {
+          channel_id: string
+          created_at: string
+          department_id: string
+          enabled: boolean
+          guild_id: string | null
+          id: string
+          role_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          department_id: string
+          enabled?: boolean
+          guild_id?: string | null
+          id?: string
+          role_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          department_id?: string
+          enabled?: boolean
+          guild_id?: string | null
+          id?: string
+          role_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discord_notification_settings_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: true
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discord_role_mappings: {
         Row: {
           app_role: Database["public"]["Enums"]["app_role"] | null
