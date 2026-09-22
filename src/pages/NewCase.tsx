@@ -120,8 +120,9 @@ export default function NewCase() {
       
       if (error) throw error;
 
-      // Officer-filed cases are pending detective review — ping Discord
-      if (isOfficerOnly) {
+      // Cases with no lead detective are pending review — ping Discord
+      const leadDetectiveId = role === 'officer' ? null : data.lead_detective_id;
+      if (isOfficerOnly || !leadDetectiveId) {
         try {
           await supabase.functions.invoke('discord-notify', {
             body: { action: 'case_pending', caseId },
