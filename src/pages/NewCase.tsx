@@ -79,6 +79,15 @@ export default function NewCase() {
   const [newCadIncident, setNewCadIncident] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Auth loads after first render: auto-assign the creator as lead unless they're an officer
+  useEffect(() => {
+    if (!user || canAssignLead) return;
+    setFormData((prev) => ({
+      ...prev,
+      lead_detective_id: isOfficerOnly ? null : user.id,
+    }));
+  }, [user, role, canAssignLead, isOfficerOnly]);
+
   const createCaseMutation = useMutation({
     mutationFn: async (data: CaseFormData) => {
       if (!user) throw new Error('Not authenticated');
