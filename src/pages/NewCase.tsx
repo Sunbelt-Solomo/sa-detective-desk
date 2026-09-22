@@ -112,6 +112,18 @@ export default function NewCase() {
         .single();
       
       if (error) throw error;
+
+      // Officer-filed cases are pending detective review — ping Discord
+      if (isOfficerOnly) {
+        try {
+          await supabase.functions.invoke('discord-notify', {
+            body: { action: 'case_pending', caseId: newCase.id },
+          });
+        } catch (notifyError) {
+          console.error('Discord notification failed:', notifyError);
+        }
+      }
+
       return newCase;
     },
     onSuccess: (newCase) => {
