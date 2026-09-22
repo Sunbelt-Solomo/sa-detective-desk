@@ -29,6 +29,10 @@ interface ExportCaseReportProps {
     closed_at: string | null;
     leadDetective: string;
     assignedOfficers: string[];
+    department_id?: string | null;
+    suspects?: string[] | null;
+    victims?: string[] | null;
+    persons_of_interest?: string[] | null;
     evidence: Array<{
       id: string;
       description: string;
