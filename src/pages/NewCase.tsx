@@ -447,6 +447,49 @@ export default function NewCase() {
           {errors.victims && <p className="text-xs sm:text-sm text-destructive">{errors.victims}</p>}
         </div>
 
+        {/* Persons of Interest */}
+        <div className="glass-panel p-4 sm:p-5 space-y-4">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base">Persons of Interest</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">People connected to the case who are not suspects or victims</p>
+
+          <div className="flex gap-2">
+            <Input
+              placeholder="Enter name..."
+              value={newPoi}
+              onChange={(e) => setNewPoi(e.target.value)}
+              onKeyPress={(e) => handleKeyPress(e, addPoi)}
+              className="h-11 sm:h-10 text-base sm:text-sm flex-1"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={addPoi}
+              className="h-11 sm:h-10 w-11 sm:w-10 p-0"
+            >
+              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+            </Button>
+          </div>
+
+          {formData.persons_of_interest.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {formData.persons_of_interest.map((poi) => (
+                <Badge key={poi} variant="outline" className="pl-3 pr-1.5 py-1.5 sm:py-1 text-xs sm:text-sm">
+                  {poi}
+                  <button
+                    type="button"
+                    onClick={() => removePoi(poi)}
+                    className="ml-2 hover:bg-muted rounded p-1 sm:p-0.5 -mr-0.5"
+                  >
+                    <X className="w-4 h-4 sm:w-3 sm:h-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          )}
+          {errors.persons_of_interest && <p className="text-xs sm:text-sm text-destructive">{errors.persons_of_interest}</p>}
+        </div>
+
+
         {/* Actions */}
         <div className="flex flex-col-reverse sm:flex-row gap-3 pb-4">
           <Button
