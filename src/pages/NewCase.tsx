@@ -120,6 +120,48 @@ export default function NewCase() {
       
       if (error) throw error;
 
+      // Link named people to party records so they show on the case
+      const groups: Array<{ names: string[]; type: string }> = [
+        { names: data.suspects, type: 'suspect' },
+        { names: data.victims, type: 'victim' },
+        { names: data.persons_of_interest, type: 'person_of_interest' },
+      ];
+
+      for (const group of groups) {
+        for (const rawName of group.names) {
+          const name = rawName.trim();
+          if (!name) continue;
+          try {
+            const { data: existing } = await supabase
+              .from('parties')
+              .select('id')
+              .ilike('name', name)
+              .limit(1)
+              .maybeSingle();
+
+            let partyId = existing?.id ?? null;
+            if (!partyId) {
+              const { data: newParty, error: partyError } = await supabase
+                .from('parties')
+                .insert({ name, created_by: user.id })
+                .select('id')
+                .single();
+              if (partyError) throw partyError;
+              partyId = newParty.id;
+            }
+
+            await supabase.from('case_parties').insert({
+              case_id: caseId,
+              party_id: partyId,
+              party_type: group.type,
+              added_by: user.id,
+            });
+          } catch (partyLinkError) {
+            console.error('Failed to link party', name, partyLinkError);
+          }
+        }
+      }
+
       // Cases with no lead detective are pending review — ping Discord
       const leadDetectiveId = role === 'officer' ? null : data.lead_detective_id;
       if (isOfficerOnly || !leadDetectiveId) {
