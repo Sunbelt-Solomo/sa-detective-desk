@@ -19,7 +19,7 @@ import {
   ChevronDown,
   Settings,
   Upload,
-  ImageIcon
+  ImageIcon,
   Bell,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
