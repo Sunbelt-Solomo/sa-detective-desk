@@ -78,8 +78,8 @@ const Index = () => {
   const coldCases = cases?.filter(c => c.status === 'cold') || [];
   const recentCases = cases?.slice(0, 4) || [];
 
-  const departmentName = department?.name || 'San Andreas State Police';
-  const divisionName = department?.division || 'Detective Bureau';
+  const departmentName = department?.name || DEFAULT_AGENCY_NAME;
+  const divisionName = department?.division || '';
 
   return (
     <MainLayout>
