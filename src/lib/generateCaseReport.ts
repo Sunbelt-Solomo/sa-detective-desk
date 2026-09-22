@@ -97,7 +97,7 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
 
   // Header with logo
   try {
-    const logoData = await loadImageAsBase64(saspBadge);
+    const logoData = await loadImageAsBase64(caseData.departmentLogoUrl || saspBadge);
     if (logoData) {
       doc.addImage(logoData, 'PNG', pageWidth / 2 - 15, yPos - 5, 30, 30);
       yPos += 28;
