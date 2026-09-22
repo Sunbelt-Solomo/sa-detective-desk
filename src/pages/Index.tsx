@@ -21,19 +21,20 @@ import { Link } from 'react-router-dom';
 
 const Index = () => {
   const { role, profile, department } = useAuth();
+  const activeDeptId = department?.id ?? null;
   const { data: cases, isLoading } = useQuery({
-    queryKey: ['cases-with-details', profile?.department_id],
+    queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
-      // Fetch cases - filter by department for non-system admins
+      // Fetch cases - filter by the currently selected department
       let query = supabase
         .from('cases')
         .select('*')
         .order('updated_at', { ascending: false });
-      
-      // Filter by department unless system admin
-      if (role !== 'system_admin' && profile?.department_id) {
-        query = query.eq('department_id', profile.department_id);
+
+      if (activeDeptId) {
+        query = query.eq('department_id', activeDeptId);
       }
+      
       
       const { data: casesData, error: casesError } = await query;
       
