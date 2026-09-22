@@ -115,7 +115,7 @@ export async function generateCaseReport({ caseData, activities }: GenerateRepor
   doc.setFontSize(18);
   doc.setTextColor(0);
   doc.setFont('helvetica', 'bold');
-  doc.text('San Andreas State Police', pageWidth / 2, yPos, { align: 'center' });
+  doc.text(caseData.departmentName || 'San Andreas', pageWidth / 2, yPos, { align: 'center' });
   yPos += 7;
 
   doc.setFontSize(14);
