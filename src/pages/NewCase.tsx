@@ -66,12 +66,14 @@ export default function NewCase() {
     location: '',
     suspects: [],
     victims: [],
+    persons_of_interest: [],
     lead_detective_id: role === 'officer' ? null : user?.id || null,
     cad_incident_numbers: [],
   });
   
   const [newSuspect, setNewSuspect] = useState('');
   const [newVictim, setNewVictim] = useState('');
+  const [newPoi, setNewPoi] = useState('');
   const [newCadIncident, setNewCadIncident] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
