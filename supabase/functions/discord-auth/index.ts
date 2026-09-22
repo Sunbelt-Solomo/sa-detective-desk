@@ -217,6 +217,18 @@ Deno.serve(async (req) => {
       await admin.auth.admin.updateUserById(userId, { password });
     }
 
+    // 4b. A profile may already exist for this user (created by the signup trigger
+    // with a default department) without a discord_id — always match on user_id too.
+    let profileRow = existingProfile;
+    if (!profileRow && userId) {
+      const { data } = await admin
+        .from("profiles")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      profileRow = data ?? null;
+    }
+
     // 5. Resolve department / rank / access level from the matched roles
     const topDepartmentId = matched[0]?.department_id ?? null;
     const deptMatches = matched.filter((m) => m.department_id === topDepartmentId);
@@ -226,26 +238,30 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .sort((a, b) => ROLE_RANKING.indexOf(b!) - ROLE_RANKING.indexOf(a!))[0] ?? null;
 
-    let departmentName = existingProfile?.department ?? "Unassigned";
+    let departmentName: string | null = null;
     if (topDepartmentId) {
       const { data: dept } = await admin
         .from("departments")
         .select("name")
         .eq("id", topDepartmentId)
         .maybeSingle();
-      if (dept?.name) departmentName = dept.name;
+      departmentName = dept?.name ?? null;
     }
 
-    const fullName = nicknames[0] || existingProfile?.full_name || discordUsername;
+    const fullName = nicknames[0] || profileRow?.full_name || discordUsername;
 
-    if (existingProfile) {
+    if (profileRow) {
       await admin.from("profiles").update({
+        discord_id: discordId,
         discord_username: discordUsername,
         full_name: fullName,
-        rank: rankName ?? existingProfile.rank,
-        department: departmentName,
-        department_id: topDepartmentId ?? existingProfile.department_id,
-      }).eq("id", existingProfile.id);
+        rank: rankName ?? profileRow.rank,
+        // Discord mappings are the source of truth for department
+        department: topDepartmentId
+          ? (departmentName ?? profileRow.department)
+          : profileRow.department,
+        department_id: topDepartmentId ?? profileRow.department_id,
+      }).eq("id", profileRow.id);
     } else {
       await admin.from("profiles").insert({
         user_id: userId,
@@ -254,10 +270,11 @@ Deno.serve(async (req) => {
         full_name: fullName,
         badge_number: String(Math.floor(100000 + Math.random() * 899999)),
         rank: rankName ?? "Pending",
-        department: departmentName,
+        department: departmentName ?? "Unassigned",
         department_id: topDepartmentId,
       });
     }
+
 
     // 6. Sync access level, never removing a system admin
     const HARDCODED_SYSTEM_ADMIN_DISCORD_IDS = ["290978568140488706"];
