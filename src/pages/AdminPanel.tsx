@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DiscordRoleMappings } from '@/components/admin/DiscordRoleMappings';
+import { DiscordNotifications } from '@/components/admin/DiscordNotifications';
 import { toast } from 'sonner';
 import { Database } from '@/integrations/supabase/types';
 
@@ -355,6 +356,10 @@ const AdminPanel = () => {
               <Shield className="w-4 h-4" />
               Discord Roles
             </TabsTrigger>
+            <TabsTrigger value="notifications" className="gap-2">
+              <Bell className="w-4 h-4" />
+              Notifications
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users">
@@ -393,6 +398,10 @@ const AdminPanel = () => {
 
           <TabsContent value="discord">
             <DiscordRoleMappings />
+          </TabsContent>
+
+          <TabsContent value="notifications">
+            <DiscordNotifications />
           </TabsContent>
         </Tabs>
       ) : (
