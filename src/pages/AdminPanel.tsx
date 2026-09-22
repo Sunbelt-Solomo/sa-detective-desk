@@ -1211,6 +1211,34 @@ function DepartmentManagement({ departments }: { departments: any[] | undefined 
                     />
                   </div>
                 </div>
+                <div className="flex items-center gap-3">
+                  {editingDept.logo_url ? (
+                    <img
+                      src={editingDept.logo_url}
+                      alt={`${editingDept.name} logo`}
+                      className="w-12 h-12 rounded-lg object-contain bg-muted flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-6 h-6 text-primary" />
+                    </div>
+                  )}
+                  <label className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-muted text-sm cursor-pointer hover:bg-muted/70">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleLogoUpload(editingDept.id, e)}
+                      disabled={uploadingLogoFor === editingDept.id}
+                    />
+                    {uploadingLogoFor === editingDept.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4" />
+                    )}
+                    {editingDept.logo_url ? 'Replace logo' : 'Upload logo'}
+                  </label>
+                </div>
                 <div className="flex gap-2 justify-end">
                   <Button variant="ghost" size="sm" onClick={() => setEditingDept(null)}>
                     Cancel
