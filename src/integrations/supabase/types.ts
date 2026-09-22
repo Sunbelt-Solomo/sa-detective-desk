@@ -254,6 +254,7 @@ export type Database = {
           id: string
           lead_detective_id: string | null
           location: string | null
+          persons_of_interest: string[] | null
           priority: Database["public"]["Enums"]["case_priority"]
           status: Database["public"]["Enums"]["case_status"]
           suspects: string[] | null
@@ -272,6 +273,7 @@ export type Database = {
           id?: string
           lead_detective_id?: string | null
           location?: string | null
+          persons_of_interest?: string[] | null
           priority?: Database["public"]["Enums"]["case_priority"]
           status?: Database["public"]["Enums"]["case_status"]
           suspects?: string[] | null
@@ -290,6 +292,7 @@ export type Database = {
           id?: string
           lead_detective_id?: string | null
           location?: string | null
+          persons_of_interest?: string[] | null
           priority?: Database["public"]["Enums"]["case_priority"]
           status?: Database["public"]["Enums"]["case_status"]
           suspects?: string[] | null
