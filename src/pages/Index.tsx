@@ -74,6 +74,23 @@ const Index = () => {
     },
   });
 
+  const { data: assignedCaseIds } = useQuery({
+    queryKey: ['my-assigned-cases', user?.id],
+    enabled: isDetectiveOrAbove && !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('case_assignments')
+        .select('case_id')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return (data || []).map(a => a.case_id);
+    },
+  });
+
+  const myAssignedCases = cases?.filter(c =>
+    c.lead_detective_id === user?.id || (assignedCaseIds?.includes(c.id) ?? false)
+  ) || [];
+
   const activeCases = cases?.filter(c => c.status === 'active') || [];
   const openCases = cases?.filter(c => c.status === 'open') || [];
   const closedCases = cases?.filter(c => c.status === 'closed') || [];
