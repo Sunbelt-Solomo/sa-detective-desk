@@ -39,7 +39,7 @@ type CaseFormData = z.infer<typeof caseSchema>;
 
 export default function NewCase() {
   const navigate = useNavigate();
-  const { user, role, profile } = useAuth();
+  const { user, role, profile, department } = useAuth();
   
   // Check if user can assign lead detective to others
   const canAssignLead = role === 'admin' || role === 'lead_detective';
