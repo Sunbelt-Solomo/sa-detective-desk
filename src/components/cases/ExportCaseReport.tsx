@@ -29,6 +29,10 @@ interface ExportCaseReportProps {
     closed_at: string | null;
     leadDetective: string;
     assignedOfficers: string[];
+    department_id?: string | null;
+    suspects?: string[] | null;
+    victims?: string[] | null;
+    persons_of_interest?: string[] | null;
     evidence: Array<{
       id: string;
       description: string;
@@ -119,10 +123,25 @@ export function ExportCaseReport({ caseId, caseData }: ExportCaseReportProps) {
         custodyTransfers: transfersByEvidence.get(e.id) || [],
       }));
 
+      // Fetch the owning department for branding
+      let departmentName: string | null = null;
+      let departmentLogoUrl: string | null = null;
+      if (caseData.department_id) {
+        const { data: dept } = await supabase
+          .from('departments')
+          .select('name, logo_url')
+          .eq('id', caseData.department_id)
+          .maybeSingle();
+        departmentName = dept?.name ?? null;
+        departmentLogoUrl = dept?.logo_url ?? null;
+      }
+
       await generateCaseReport({
         caseData: {
           ...caseData,
           evidence: evidenceWithTransfers,
+          departmentName,
+          departmentLogoUrl,
         },
         activities: latestActivities || [],
       });
