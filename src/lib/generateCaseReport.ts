@@ -53,6 +53,11 @@ interface CaseData {
   assignedOfficers: string[];
   evidence: EvidenceItem[];
   notes: NoteItem[];
+  departmentName?: string | null;
+  departmentLogoUrl?: string | null;
+  suspects?: string[] | null;
+  victims?: string[] | null;
+  persons_of_interest?: string[] | null;
 }
 
 interface GenerateReportParams {
