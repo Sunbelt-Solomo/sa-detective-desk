@@ -21,8 +21,9 @@ import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Index = () => {
-  const { role, profile, department } = useAuth();
+  const { role, profile, department, user } = useAuth();
   const activeDeptId = department?.id ?? null;
+  const isDetectiveOrAbove = ['detective', 'lead_detective', 'admin', 'system_admin'].includes(role ?? '');
   const { data: cases, isLoading } = useQuery({
     queryKey: ['cases-with-details', activeDeptId, role],
     queryFn: async () => {
@@ -72,6 +73,23 @@ const Index = () => {
       }));
     },
   });
+
+  const { data: assignedCaseIds } = useQuery({
+    queryKey: ['my-assigned-cases', user?.id],
+    enabled: isDetectiveOrAbove && !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('case_assignments')
+        .select('case_id')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return (data || []).map(a => a.case_id);
+    },
+  });
+
+  const myAssignedCases = cases?.filter(c =>
+    c.lead_detective_id === user?.id || (assignedCaseIds?.includes(c.id) ?? false)
+  ) || [];
 
   const activeCases = cases?.filter(c => c.status === 'active') || [];
   const openCases = cases?.filter(c => c.status === 'open') || [];
@@ -129,6 +147,30 @@ const Index = () => {
           icon={Snowflake}
         />
       </div>
+
+      {/* My Assigned Cases - detectives and above */}
+      {isDetectiveOrAbove && (
+        <div className="mb-6 sm:mb-8">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">My Assigned Cases</h2>
+          </div>
+          {isLoading ? (
+            <div className="glass-panel p-8 sm:p-12 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : myAssignedCases.length > 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+              {myAssignedCases.map((caseData) => (
+                <CaseCard key={caseData.id} caseData={caseData} />
+              ))}
+            </div>
+          ) : (
+            <div className="glass-panel p-6 sm:p-8 text-center">
+              <p className="text-sm text-muted-foreground">No cases assigned to you yet.</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Recent Cases */}
       <div className="mb-6 sm:mb-8">
