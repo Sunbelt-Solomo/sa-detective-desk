@@ -79,6 +79,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [activeDepartmentId]);
 
+  const [deptDisplayName, setDeptDisplayName] = useState<string | null>(null);
+  const effectiveDeptId = activeDepartmentId ?? profile?.department_id ?? null;
+  useEffect(() => {
+    if (!user || !effectiveDeptId) { setDeptDisplayName(null); return; }
+    let cancelled = false;
+    supabase
+      .from('user_department_badges')
+      .select('display_name')
+      .eq('user_id', user.id)
+      .eq('department_id', effectiveDeptId)
+      .maybeSingle()
+      .then(({ data }) => { if (!cancelled) setDeptDisplayName(data?.display_name ?? null); });
+    return () => { cancelled = true; };
+  }, [user, effectiveDeptId]);
+
   const fetchUserData = useCallback(async (userId: string) => {
     const [profileResult, roleResult] = await Promise.all([
       supabase
@@ -221,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{ 
       user, 
       session, 
-      profile, 
+      profile: profile && deptDisplayName ? { ...profile, full_name: deptDisplayName } : profile,
       role,
       department: activeDepartment ?? department,
       activeDepartmentId,

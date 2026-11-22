@@ -168,6 +168,7 @@ Deno.serve(async (req) => {
 
     const memberRoles = new Map<string, string[]>();
     const nicknames: string[] = [];
+    const guildNames = new Map<string, string>();
     for (const guildId of guilds) {
       const res = await fetch(
         `https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`,
@@ -177,6 +178,7 @@ Deno.serve(async (req) => {
       const member = await res.json();
       memberRoles.set(guildId, member.roles ?? []);
       if (member.nick) nicknames.push(member.nick);
+      guildNames.set(guildId, member.nick || me.global_name || me.username);
     }
 
     const matched = (mappings ?? []).filter((m) =>
@@ -248,7 +250,26 @@ Deno.serve(async (req) => {
       departmentName = dept?.name ?? null;
     }
 
-    const fullName = nicknames[0] || profileRow?.full_name || discordUsername;
+    // Per-department display name = nickname in that department's Discord server
+    const deptNames = new Map<string, string>();
+    for (const m of matched) {
+      if (!deptNames.has(m.department_id) && guildNames.has(m.guild_id)) {
+        deptNames.set(m.department_id, guildNames.get(m.guild_id)!);
+      }
+    }
+    for (const [deptId, name] of deptNames) {
+      const { data: row } = await admin.from("user_department_badges")
+        .select("id").eq("user_id", userId).eq("department_id", deptId).maybeSingle();
+      if (row) {
+        await admin.from("user_department_badges").update({ display_name: name }).eq("id", row.id);
+      } else {
+        await admin.from("user_department_badges").insert({
+          user_id: userId, department_id: deptId, badge_number: "", display_name: name,
+        });
+      }
+    }
+
+    const fullName = (topDepartmentId && deptNames.get(topDepartmentId)) || nicknames[0] || profileRow?.full_name || discordUsername;
 
     if (profileRow) {
       await admin.from("profiles").update({
